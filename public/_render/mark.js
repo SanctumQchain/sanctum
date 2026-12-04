@@ -1,4 +1,5 @@
-// Renders the 3D S on a transparent canvas so it can be saved as the flat logo (nav, footer, favicon).
+// Renders the 3D mark on a transparent canvas so it can be saved as the flat logo (nav, footer, favicon).
+// ?d=<svg path on a 64 box> renders a candidate shape instead of the current S.
 import * as THREE from "/vendor/three.js";
 import { kit } from "/js/smark.js";
 const q = new URLSearchParams(location.search);
@@ -12,7 +13,7 @@ const scene = new THREE.Scene();
 scene.environment = K.studio(r);
 const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
 cam.position.set(0, 0, 13);
-const s = K.mark();
+const s = K.mark(q.get("d") || undefined);
 s.scale.setScalar(+(q.get("scale") || 1.32));
 s.rotation.set(+(q.get("rx") || 0.1), +(q.get("ry") || -0.38), 0);
 scene.add(s);

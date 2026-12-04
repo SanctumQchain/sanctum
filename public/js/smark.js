@@ -19,22 +19,22 @@ export function kit(THREE) {
     return t;
   }
   // soft studio of glowing cards: what the S reflects
-  const studio = (r, bg = 0x030502) => bake(r, bg, [
-    [0xffffff, 10, 10, 2.8, [0, 9, 2]], [0xffffff, 3.5, 1.6, 10, [-7.5, 0, 7]], [0x76b900, 7, 2.6, 12, [-9, 1, -1]],
-    [0xc5f03c, 6, 2.2, 9, [9, -2, 2]], [0x1fd1a5, 4.5, 12, 1.5, [0, -9, 3]], [0xffffff, 4, 1.3, 7, [7, 5, -5]],
-    [0x4f8a00, 3, 14, 2, [0, 3, -10]], [0x8cc63f, 0.9, 7, 7, [0, 0, 11]],
+  const studio = (r, bg = 0x020203) => bake(r, bg, [
+    [0xffffff, 10, 10, 2.8, [0, 9, 2]], [0xffffff, 3.5, 1.6, 10, [-7.5, 0, 7]], [0xdfe3ea, 6, 2.6, 12, [-9, 1, -1]],
+    [0xffffff, 5, 2.2, 9, [9, -2, 2]], [0xb9c0cb, 3.2, 12, 1.5, [0, -9, 3]], [0xffffff, 4, 1.3, 7, [7, 5, -5]],
+    [0x9aa1ac, 2.2, 14, 2, [0, 3, -10]], [0x6c717a, 0.8, 7, 7, [0, 0, 11]],
   ]);
   // dark room with thin light strips: what the liquid metal reflects
   const stripStudio = (r) => bake(r, 0x000000, [
-    [0x1b2218, 1, 30, 18, [0, 0, 12]], [0xffffff, 9, 30, 0.5, [0, 8.5, 2]], [0xffffff, 4, 30, 0.25, [0, 6, 6]],
-    [0x76b900, 7, 30, 0.8, [0, -8, 2]], [0xc5f03c, 3, 30, 0.3, [0, -5.5, 6]], [0xffffff, 5, 0.4, 18, [-10, 0, 3]],
-    [0x76b900, 4, 0.6, 18, [10, 0, 3]],
+    [0x17181b, 1, 30, 18, [0, 0, 12]], [0xffffff, 9, 30, 0.5, [0, 8.5, 2]], [0xffffff, 4, 30, 0.25, [0, 6, 6]],
+    [0xdde1e8, 5, 30, 0.8, [0, -8, 2]], [0xffffff, 2.4, 30, 0.3, [0, -5.5, 6]], [0xffffff, 5, 0.4, 18, [-10, 0, 3]],
+    [0xc9ced6, 3.4, 0.6, 18, [10, 0, 3]],
   ], 0.004);
   // horizon room for a liquid floor: a glowing band far behind, thin streaks, a dim front fill
   const horizon = (r) => bake(r, 0x000000, [
-    [0x76b900, 3, 80, 1.2, [0, 0.5, -16]], [0xffffff, 4, 80, 0.2, [0, 1.3, -16]],
-    [0xffffff, 2.2, 0.25, 10, [-9, 2, -12]], [0xffffff, 2.2, 0.25, 10, [9, 2, -12]], [0x76b900, 2.4, 0.35, 10, [-4, 2, -14]], [0x1fd1a5, 2, 0.35, 10, [5, 2, -14]],
-    [0x0e120c, 1, 40, 20, [0, 4, 14]], [0xffffff, 3, 40, 0.3, [0, 10, 0]],
+    [0xdfe3ea, 2.4, 80, 1.2, [0, 0.5, -16]], [0xffffff, 4, 80, 0.2, [0, 1.3, -16]],
+    [0xffffff, 2.2, 0.25, 10, [-9, 2, -12]], [0xffffff, 2.2, 0.25, 10, [9, 2, -12]], [0xcfd4dc, 2, 0.35, 10, [-4, 2, -14]], [0xb9c0cb, 1.8, 0.35, 10, [5, 2, -14]],
+    [0x0d0e10, 1, 40, 20, [0, 4, 14]], [0xffffff, 3, 40, 0.3, [0, 10, 0]],
   ], 0.006);
 
   // the dotted lattice of logo A, as a bump map on the faces
@@ -51,23 +51,26 @@ export function kit(THREE) {
     t.anisotropy = 8;
     return t;
   }
-  let bump, geo;
+  let bump;
+  const geos = new Map();
   const chrome = (face) => new THREE.MeshPhysicalMaterial({
-    color: face ? 0xdde3d6 : 0xeef2ea, metalness: 1, roughness: face ? 0.26 : 0.1,
+    color: face ? 0xdfe2e7 : 0xf1f3f6, metalness: 1, roughness: face ? 0.26 : 0.1,
     clearcoat: 1, clearcoatRoughness: face ? 0.18 : 0.05, iridescence: 0.18, iridescenceIOR: 1.5, iridescenceThicknessRange: [180, 520],
     envMapIntensity: 1.35, ...(face ? { bumpMap: (bump ||= dots()), bumpScale: 1.4 } : {}),
   });
-  function sGeometry() {
+  function sGeometry(d = S_PATH) {
+    let geo = geos.get(d);
     if (geo) return geo;
-    const data = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="scale(1,-1)"><path d="${S_PATH}"/></g></svg>`);
+    const data = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="scale(1,-1)"><path d="${d}"/></g></svg>`);
     const shapes = data.paths.flatMap((p) => SVGLoader.createShapes(p));
     geo = new THREE.ExtrudeGeometry(shapes, { depth: 7, bevelEnabled: true, bevelThickness: 1.7, bevelSize: 1.15, bevelSegments: 10, curveSegments: 48 });
     geo.center();
     toCreasedNormals(geo, Math.PI / 4);
+    geos.set(d, geo);
     return geo;
   }
-  function mark() {
-    const m = new THREE.Mesh(sGeometry(), [chrome(true), chrome(false)]);
+  function mark(d) {
+    const m = new THREE.Mesh(sGeometry(d), [chrome(true), chrome(false)]);
     m.scale.setScalar(0.105);
     const g = new THREE.Group();
     g.add(m);
@@ -89,7 +92,7 @@ vec3 wN(vec2 p) {
 }`;
   function liquid(renderer, { w = 34, h = 17, segX = 300, segY = 150, k = 2.7, env } = {}) {
     const u = { uTime: { value: 0 }, uC: { value: new THREE.Vector2(0, 0.25) }, uAmp: { value: 1 }, uK: { value: k }, uRot: { value: new THREE.Matrix3() } };
-    const mat = new THREE.MeshPhysicalMaterial({ color: 0xd4dccd, metalness: 1, roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env || stripStudio(renderer), envMapIntensity: 1.25 });
+    const mat = new THREE.MeshPhysicalMaterial({ color: 0xd6d9de, metalness: 1, roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env || stripStudio(renderer), envMapIntensity: 1.25 });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader
@@ -107,11 +110,11 @@ vec3 wN(vec2 p) {
     return { mesh, mat, u, sync };
   }
 
-  // bright mint room with dark panels: what the S and the glass reflect in the light lifecycle section
-  const lightStudio = (r) => bake(r, 0xdfe8d2, [
-    [0xffffff, 3.2, 14, 3, [0, 9, 2]], [0x0a0d08, 1, 3.2, 14, [-9, 0, 1]], [0x0a0d08, 1, 2.6, 14, [8.5, 0, -2]],
-    [0x76b900, 3, 2.2, 10, [-6, 1, 7]], [0xc5f03c, 2.4, 1.6, 9, [7, -1, 6]], [0x1fd1a5, 1.6, 12, 1.2, [0, -8, 4]],
-    [0x0a0d08, 1, 18, 3, [0, 2, -11]], [0xffffff, 2, 1.2, 8, [3, 4, 9]],
+  // bright silver room with dark panels: what the S and the glass reflect in the light lifecycle section
+  const lightStudio = (r) => bake(r, 0xe2e4e8, [
+    [0xffffff, 3.2, 14, 3, [0, 9, 2]], [0x08090a, 1, 3.2, 14, [-9, 0, 1]], [0x08090a, 1, 2.6, 14, [8.5, 0, -2]],
+    [0x3a3e45, 1, 2.2, 10, [-6, 1, 7]], [0xffffff, 2.4, 1.6, 9, [7, -1, 6]], [0x24272c, 1, 12, 1.2, [0, -8, 4]],
+    [0x08090a, 1, 18, 3, [0, 2, -11]], [0xffffff, 2, 1.2, 8, [3, 4, 9]],
   ], 0.02);
   return { bake, studio, stripStudio, lightStudio, horizon, mark, liquid, chrome };
 }

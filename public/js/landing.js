@@ -81,7 +81,7 @@ function shield(canvas, pillEl) {
     ctx.clearRect(0, 0, W, H);
     // inner light of the shield and its floor
     const gl = ctx.createRadialGradient(cx, base, 0, cx, base, R * 1.05);
-    gl.addColorStop(0, "rgba(118,185,0,.16)"); gl.addColorStop(0.55, "rgba(118,185,0,.05)"); gl.addColorStop(1, "rgba(118,185,0,0)");
+    gl.addColorStop(0, "rgba(190, 191, 195,.16)"); gl.addColorStop(0.55, "rgba(190, 191, 195,.05)"); gl.addColorStop(1, "rgba(190, 191, 195,0)");
     ctx.fillStyle = gl;
     ctx.beginPath(); ctx.ellipse(cx, base, R, R * SQ, 0, Math.PI, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(cx, base); ctx.scale(1, 0.2); ctx.translate(-cx, -base);
@@ -106,7 +106,7 @@ function shield(canvas, pillEl) {
       }
       if (!w.big && w.age < 0.45) { // a hexagon flash where it struck
         const k = w.age / 0.45, rr = 4 + k * 20;
-        ctx.strokeStyle = `rgba(197,240,60,${(1 - k) * 0.9})`; ctx.lineWidth = 1.2;
+        ctx.strokeStyle = `rgba(245, 246, 250,${(1 - k) * 0.9})`; ctx.lineWidth = 1.2;
         ctx.beginPath();
         for (let s = 0; s <= 6; s++) { const an = (s / 6) * Math.PI * 2 + Math.PI / 6; s ? ctx.lineTo(w.x + Math.cos(an) * rr, w.y + Math.sin(an) * rr) : ctx.moveTo(w.x + Math.cos(an) * rr, w.y + Math.sin(an) * rr); }
         ctx.stroke();
@@ -115,7 +115,7 @@ function shield(canvas, pillEl) {
     // links: the far side faint, the near side brighter, struck cells lit green
     ctx.lineWidth = 0.7;
     for (const front of [false, true]) {
-      ctx.strokeStyle = front ? "rgba(228,236,217,.13)" : "rgba(228,236,217,.045)";
+      ctx.strokeStyle = front ? "rgba(232, 233, 237,.13)" : "rgba(232, 233, 237,.045)";
       ctx.beginPath();
       for (const [a, b] of links) { const pa = pts[a], pb = pts[b]; if ((pa.z + pb.z > 0) !== front) continue; ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); }
       ctx.stroke();
@@ -124,16 +124,16 @@ function shield(canvas, pillEl) {
     for (const [a, b] of links) {
       const pa = pts[a], pb = pts[b], g = Math.min(pa.g, pb.g);
       if (g < 0.04) continue;
-      ctx.strokeStyle = `rgba(173,232,60,${g * (pa.z + pb.z > 0 ? 0.85 : 0.35)})`;
+      ctx.strokeStyle = `rgba(238, 239, 243,${g * (pa.z + pb.z > 0 ? 0.85 : 0.35)})`;
       ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
     }
     for (const p of pts) {
       const dep = 0.2 + 0.5 * (p.z + 1) * 0.5;
-      if (p.g > 0.04) { ctx.fillStyle = `rgba(214,255,120,${Math.min(1, dep + p.g)})`; const s = 1.6 + p.g * 2.4; ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
-      else { ctx.fillStyle = `rgba(228,236,217,${dep * 0.55})`; ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
+      if (p.g > 0.04) { ctx.fillStyle = `rgba(245, 246, 250,${Math.min(1, dep + p.g)})`; const s = 1.6 + p.g * 2.4; ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
+      else { ctx.fillStyle = `rgba(232, 233, 237,${dep * 0.55})`; ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
     }
     // the rim of the dome
-    ctx.strokeStyle = "rgba(228,236,217,.12)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(232, 233, 237,.12)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.ellipse(cx, base, R, R * SQ, 0, Math.PI, Math.PI * 2); ctx.stroke();
     // rain: bright heads, fading tails; it stops at the shield
     ctx.lineCap = "round";
@@ -153,7 +153,7 @@ function shield(canvas, pillEl) {
       if (s.age > s.life) { sparks.splice(i, 1); continue; }
       s.vx *= 0.92; s.vy = s.vy * 0.92 + 30 * dt;
       const k = 1 - s.age / s.life;
-      ctx.strokeStyle = `rgba(214,255,120,${k * 0.9})`; ctx.lineWidth = 1;
+      ctx.strokeStyle = `rgba(245, 246, 250,${k * 0.9})`; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(s.x, s.y); s.x += s.vx * dt; s.y += s.vy * dt; ctx.lineTo(s.x, s.y); ctx.stroke();
     }
     if (!reduced) raf = requestAnimationFrame(frame);
@@ -384,7 +384,7 @@ function pDraw(now) {
   pctx.clearRect(0, 0, pW, pH);
   if (!dts.length) return;
   const { pad, bw, y, base } = pGeom(), g = growT0 ? clamp((now - growT0) / 1500) : 0;
-  pctx.strokeStyle = "rgba(228,236,217,.08)"; pctx.lineWidth = 1;
+  pctx.strokeStyle = "rgba(232, 233, 237,.08)"; pctx.lineWidth = 1;
   pctx.beginPath(); pctx.moveTo(pad, base + 0.5); pctx.lineTo(pW - pad, base + 0.5); pctx.stroke();
   const lw = Math.max(1.4, Math.min(5, bw * 0.46));
   pctx.lineCap = "round";
@@ -392,21 +392,21 @@ function pDraw(now) {
     const k = smooth(i / dts.length * 0.6, i / dts.length * 0.6 + 0.4, g);
     if (k <= 0) return;
     const x = pad + i * bw + bw / 2, yt = base - (base - y(d.dt)) * k, ok = d.dt <= 45;
-    pctx.strokeStyle = ok ? "rgba(118,185,0,.12)" : "rgba(228,236,217,.05)"; pctx.lineWidth = lw * 3.2;
+    pctx.strokeStyle = ok ? "rgba(190, 191, 195,.12)" : "rgba(232, 233, 237,.05)"; pctx.lineWidth = lw * 3.2;
     pctx.beginPath(); pctx.moveTo(x, base); pctx.lineTo(x, yt); pctx.stroke();
     const gr = pctx.createLinearGradient(0, yt, 0, base);
-    if (ok) { gr.addColorStop(0, "#d6ff66"); gr.addColorStop(0.35, "#76b900"); gr.addColorStop(1, "rgba(118,185,0,.08)"); }
-    else { gr.addColorStop(0, "rgba(242,247,236,.85)"); gr.addColorStop(1, "rgba(242,247,236,.04)"); }
+    if (ok) { gr.addColorStop(0, "#f5f6fa"); gr.addColorStop(0.35, "#bebfc3"); gr.addColorStop(1, "rgba(190, 191, 195,.08)"); }
+    else { gr.addColorStop(0, "rgba(244, 245, 249,.85)"); gr.addColorStop(1, "rgba(244, 245, 249,.04)"); }
     pctx.strokeStyle = gr; pctx.lineWidth = lw;
     pctx.beginPath(); pctx.moveTo(x, base); pctx.lineTo(x, yt); pctx.stroke();
   });
   const ty = y(30);
-  pctx.setLineDash([4, 5]); pctx.strokeStyle = "rgba(197,240,60,.55)"; pctx.lineWidth = 1;
+  pctx.setLineDash([4, 5]); pctx.strokeStyle = "rgba(245, 246, 250,.55)"; pctx.lineWidth = 1;
   pctx.beginPath(); pctx.moveTo(pad, ty); pctx.lineTo(pW - pad, ty); pctx.stroke(); pctx.setLineDash([]);
   // the newest block breathes
   const lx = pad + (dts.length - 0.5) * bw, ly = base - (base - y(dts[dts.length - 1].dt)) * g, pulse = 0.5 + 0.5 * Math.sin(now / 380);
   const rg = pctx.createRadialGradient(lx, ly, 0, lx, ly, 18 + pulse * 10);
-  rg.addColorStop(0, "rgba(214,255,102,.9)"); rg.addColorStop(1, "rgba(214,255,102,0)");
+  rg.addColorStop(0, "rgba(245, 246, 250,.9)"); rg.addColorStop(1, "rgba(245, 246, 250,0)");
   pctx.fillStyle = rg; pctx.beginPath(); pctx.arc(lx, ly, 30, 0, Math.PI * 2); pctx.fill();
   if (pVis && !reduced) pRaf = requestAnimationFrame(pDraw);
 }
@@ -581,7 +581,7 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
         float a1 = 0.72 * clamp((d - 0.45) / 0.55, 0.0, 1.0);
         float a2 = y < 0.22 ? 0.55 * (1.0 - y / 0.22) : (y > 0.62 ? 0.92 * (y - 0.62) / 0.38 : 0.0);
         float a = (1.0 - (1.0 - a1) * (1.0 - a2)) * uK;
-        gl_FragColor = vec4(vec3(4.0, 5.0, 3.0) / 255.0 * a, a);
+        gl_FragColor = vec4(vec3(4.0, 4.0, 6.0) / 255.0 * a, a);
       }`,
   }));
   vig.frustumCulled = false;
@@ -605,18 +605,18 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
   L.scene.add(world);
   const bright = K.lightStudio(L.r);
   const TOP = -1.3;
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 9, 160, 1), new THREE.MeshPhysicalMaterial({ color: 0xf8fbf4, roughness: 0.38, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, envMap: bright, envMapIntensity: 1.3 }));
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 9, 160, 1), new THREE.MeshPhysicalMaterial({ color: 0xf5f6fa, roughness: 0.38, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, envMap: bright, envMapIntensity: 1.3 }));
   ped.position.y = TOP - 4.5;
   world.add(ped);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.022, 12, 240), new THREE.MeshBasicMaterial({ color: 0x8ad400, transparent: true, opacity: 0 }));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.022, 12, 240), new THREE.MeshBasicMaterial({ color: 0xd8d9dd, transparent: true, opacity: 0 }));
   rim.rotation.x = Math.PI / 2; rim.position.y = TOP + 0.004;
   world.add(rim);
-  const wave = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 160), new THREE.MeshBasicMaterial({ color: 0x8ad400, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+  const wave = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 160), new THREE.MeshBasicMaterial({ color: 0xd8d9dd, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
   wave.rotation.x = -Math.PI / 2; wave.position.y = TOP + 0.012;
   world.add(wave);
   const shc = document.createElement("canvas"); shc.width = shc.height = 128;
   const sg = shc.getContext("2d"), sgr = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
-  sgr.addColorStop(0, "rgba(14,22,6,.6)"); sgr.addColorStop(0.5, "rgba(14,22,6,.2)"); sgr.addColorStop(1, "rgba(14,22,6,0)");
+  sgr.addColorStop(0, "rgba(19, 20, 22,.6)"); sgr.addColorStop(0.5, "rgba(19, 20, 22,.2)"); sgr.addColorStop(1, "rgba(19, 20, 22,0)");
   sg.fillStyle = sgr; sg.fillRect(0, 0, 128, 128);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shc), transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = TOP + 0.008;
@@ -631,10 +631,10 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
     fragmentShader: `uniform float uA; uniform vec3 uCore; varying vec3 vN; varying vec3 vV;
       void main(){
         vec3 n = normalize(vN); float f = 1.0 - abs(dot(n, normalize(vV)));
-        vec3 rimC = mix(vec3(0.46, 0.73, 0.0), vec3(0.12, 0.78, 0.62), smoothstep(0.75, 1.0, f));
+        vec3 rimC = mix(vec3(0.75, 0.75, 0.77), vec3(0.78, 0.79, 0.80), smoothstep(0.75, 1.0, f));
         vec3 col = mix(uCore, rimC, smoothstep(0.35, 0.9, f));
         float band = smoothstep(0.5, 0.62, f) * (1.0 - smoothstep(0.68, 0.8, f));
-        col = mix(col, vec3(0.16, 0.22, 0.12), band * 0.55);
+        col = mix(col, vec3(0.20, 0.20, 0.21), band * 0.55);
         float spec = pow(max(dot(n, normalize(vec3(-0.35, 0.85, 0.45))), 0.0), 36.0);
         col += spec;
         gl_FragColor = vec4(col, (0.14 + 0.82 * pow(f, 1.7) + band * 0.25 + spec * 0.9) * uA);
@@ -646,11 +646,11 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
     const c = document.createElement("canvas");
     c.width = c.height = 256;
     const g = c.getContext("2d"), disc = g.createRadialGradient(128, 128, 0, 128, 128, 122);
-    if (real) { disc.addColorStop(0, "rgba(176,236,52,1)"); disc.addColorStop(0.68, "rgba(118,185,0,.96)"); disc.addColorStop(1, "rgba(118,185,0,0)"); }
-    else { disc.addColorStop(0, "rgba(255,255,255,.96)"); disc.addColorStop(0.64, "rgba(250,253,246,.8)"); disc.addColorStop(1, "rgba(255,255,255,0)"); }
+    if (real) { disc.addColorStop(0, "rgba(242, 243, 247,1)"); disc.addColorStop(0.68, "rgba(190, 191, 195,.96)"); disc.addColorStop(1, "rgba(190, 191, 195,0)"); }
+    else { disc.addColorStop(0, "rgba(255,255,255,.96)"); disc.addColorStop(0.64, "rgba(245, 246, 250,.8)"); disc.addColorStop(1, "rgba(255,255,255,0)"); }
     g.fillStyle = disc;
     g.beginPath(); g.arc(128, 128, 122, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = g.fillStyle = real ? "#ffffff" : "#2e5600";
+    g.strokeStyle = g.fillStyle = real ? "#ffffff" : "#4b4c50";
     g.lineWidth = 13; g.lineCap = "round"; g.lineJoin = "round";
     g.translate(128, 128);
     const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
@@ -694,10 +694,10 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
   const C = stage($("#gl3"), 34, K.studio, { aa: false, maxDpr: 1.5, minDpr: 0.75 });
   C.cam.position.set(0, 1.2, 10);
   C.cam.lookAt(0, 1.05, -6);
-  C.scene.fog = new THREE.Fog(0x040503, 14, 36);
+  C.scene.fog = new THREE.Fog(0x040507, 14, 36);
   const sea = K.liquid(C.r, { w: 70, h: 50, segX: 320, segY: 240, k: 1.9, env: K.horizon(C.r) });
   sea.mat.envMapIntensity = 0.9;
-  sea.mat.color.set(0xaab3a3);
+  sea.mat.color.set(0xafb0b4);
   sea.mesh.rotation.x = -Math.PI / 2;
   sea.mesh.position.set(0, -0.6, -8);
   sea.sync();
@@ -800,7 +800,7 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
         g.scale.setScalar(Math.max(0.001, k * (real ? 1 + e2 * 0.2 + e3 * 0.45 + 0.05 * Math.sin(t * 4) : 1)));
         if (lit) { lit.material.opacity = e2; icon.material.opacity = 1 - e2; }
       });
-      realGlass.uniforms.uCore.value.setRGB(1 - e2 * 0.35, 1, 1 - e2 * 0.7);
+      realGlass.uniforms.uCore.value.setRGB(1 - e2 * 0.1, 1 - e2 * 0.07, 1);
       rim.material.opacity = e3;
       const ph = (t * 0.6) % 1;
       wave.scale.setScalar(0.3 + ph * 1.9);

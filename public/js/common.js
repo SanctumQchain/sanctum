@@ -81,7 +81,7 @@ export const ICON = {
 
 // ---------- the S mark (logo A: chrome S with a dotted lattice face) ----------
 export function MARK(size = 24) {
-  const src = size > 64 ? "/img/mark-512.webp" : "/img/mark.webp";
+  const src = size > 64 ? "/img/mark-512.webp?v=8" : "/img/mark.webp?v=8";
   return `<img class="mk-img" src="${src}" width="${size}" height="${size}" alt="" draggable="false">`;
 }
 let badgeN = 0;

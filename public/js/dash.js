@@ -8,8 +8,7 @@ import { qrcode } from "/vendor/qr.js";
 const root = $("#root");
 document.body.insertAdjacentHTML("afterbegin", DEFS);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const LOGO = `<img class="mk-img" src="/img/mark.webp" width="28" height="28" alt="" draggable="false"><span>sanctum</span>`;
-const SMARK = (cls = "") => `<div class="smark ${cls}"><img src="/img/mark-512.webp" alt="" draggable="false"></div>`;
+const LOGO = `<img class="mk-img" src="/img/mark.webp?v=8" width="28" height="28" alt="" draggable="false"><span>sanctum</span>`;
 let net = null; // last /api/status
 let A = 0; // asset on screen
 // Mainnet Beta (no faucet, SANC + USDG through the bridge) or the testnet (tSANC from the faucet)
@@ -34,20 +33,40 @@ const coverHtml = (p = P, seed = W.tag) => (p.cover ? `<img src="${esc(p.cover)}
 const displayName = (p = P) => p.name.trim() || "Unnamed wallet";
 
 // ================= gate: create, restore, unlock =================
-function gateShell(inner) {
-  root.innerHTML = `<div class="gate2">
-    <section class="g-art">
-      <a class="g-logo logo" href="/">${LOGO}</a>
-      <div class="g-bg" aria-hidden="true"></div>
-      <div class="g-copy">
-        <span class="cap">SANCTUM App</span>
-        <h1>The sealed layer,<br><em>in your hands.</em></h1>
-        <p>Send and receive sealed payments on the testnet. Keys and profile stay in this browser; the network only ever sees sealed transfers.</p>
+// One full-screen scene that stays up while the panel inside it changes: the chrome mark over a liquid-metal horizon.
+let stop3d = null;
+async function mount3d(kind, canvas) {
+  stop3d?.(); stop3d = null;
+  if (!canvas) return;
+  const fallback = () => { if (canvas.isConnected) canvas.replaceWith(Object.assign(document.createElement("div"), { className: `smark ${kind}-fb`, innerHTML: `<img src="/img/mark-512.webp?v=8" alt="" draggable="false">` })); };
+  try {
+    const m = await import("/js/app3d.js?v=1");
+    if (!canvas.isConnected) return;
+    if (!m.ok) return fallback();
+    stop3d = kind === "gate" ? m.gateScene(canvas) : m.vaultScene(canvas);
+  } catch { fallback(); }
+}
+function gateShell(inner, mode = "") {
+  if (!$(".gx")) {
+    root.innerHTML = `<div class="gx">
+      <canvas class="gx-sea" id="gxsea" aria-hidden="true"></canvas>
+      <div class="gx-shade" aria-hidden="true"></div>
+      <header class="gx-top"><a class="logo" href="/" title="Back to the SANCTUM site">${LOGO}</a><div class="g-net" id="gnet"><span class="live"></span><span>connecting to the network</span></div></header>
+      <div class="gx-mid">
+        <div class="gx-copy">
+          <span class="cap">SANCTUM App</span>
+          <h1>The sealed layer, <em>in your hands.</em></h1>
+          <p>Send and receive sealed payments on the testnet. Keys and profile stay in this browser; the network only ever sees sealed transfers.</p>
+        </div>
+        <div class="gx-panel" id="gxp"></div>
       </div>
-      <div class="g-net" id="gnet"><span class="live"></span><span>connecting to the network</span></div>
-    </section>
-    <section class="g-side"><div class="g-card">${inner}</div></section>
-  </div>`;
+    </div>`;
+    mount3d("gate", $("#gxsea"));
+  }
+  $(".gx").classList.toggle("home", mode === "home");
+  const p = $("#gxp");
+  p.innerHTML = inner;
+  p.classList.remove("in"); void p.offsetWidth; p.classList.add("in");
   if (net) paintGateNet();
 }
 function paintGateNet() {
@@ -98,7 +117,7 @@ function chooser() {
       ${hasVault() ? `<button class="way" id="ul"><span class="w-ic">${GL.lock}</span><span class="w-tx"><b>Unlock the wallet saved here</b><small>Made or restored in this browser, opened with its password.</small></span><span></span>${IC.arrow}</button>` : ""}
       <button class="way" id="mk"><span class="w-ic">${GL.key}</span><span class="w-tx"><b>Create a SANCTUM wallet</b><small>24 words made in this browser. The most private way in.</small></span><span></span>${IC.arrow}</button>
       <button class="way" id="rs"><span class="w-ic">${GL.restore}</span><span class="w-tx"><b>Restore</b><small>Bring a wallet back with its 24 words or a backup file.</small></span><span></span>${IC.arrow}</button>
-    </div>`);
+    </div>`, "home");
   $("#cw").onclick = connectScreen;
   $("#mk").onclick = createScreen;
   $("#rs").onclick = restoreScreen;
@@ -305,35 +324,23 @@ async function enter(seed, opts = {}) {
 }
 
 function shell() {
-  const sec = (name) => VIEWS.filter((v) => v[2] === name).map(([id, label]) => `<a href="#/${id}" data-v="${id}">${GL[id]}<span>${label}</span>${SOON_IDS.has(id) ? "<em>Soon</em>" : ""}</a>`).join("");
-  root.innerHTML = `<div class="app">
-    <aside class="rail" id="rail">
-      <a class="r-logo logo" href="/" title="Back to the SANCTUM site">${LOGO}</a>
-      <nav class="r-nav">
-        <span class="r-sec">Pay</span>${sec("Pay")}
-        <span class="r-sec">You</span>${sec("You")}
-      </nav>
-      <div class="r-foot">
-        <div class="r-net"><span class="live"></span><div><b id="rblock">—</b><small id="rhash">connecting</small></div></div>
-        <button class="r-lock" id="lockbtn">${GL.lock}<span>Lock</span></button>
-      </div>
-    </aside>
-    <div class="scrim" id="scrim"></div>
-    <div class="main">
-      <header class="bar">
-        <button class="b-menu" id="menubtn" aria-label="Menu">${IC.menu}</button>
-        <div class="b-title"><span class="cap" id="vnum"></span><h1 id="vtitle"></h1></div>
-        <form class="b-search" id="search" role="search">${IC.search}<input id="q" placeholder="Block height or transfer id" autocomplete="off" spellcheck="false"></form>
+  stop3d?.(); stop3d = null;
+  root.innerHTML = `<div class="vx">
+    <header class="vx-top">
+      <a class="logo" href="/" title="Back to the SANCTUM site">${LOGO}</a>
+      <nav class="dock" id="dock" aria-label="App">${VIEWS.map(([id, label], i) => `${i && VIEWS[i - 1][2] !== VIEWS[i][2] ? `<span class="dk-sep" aria-hidden="true"></span>` : ""}<a href="#/${id}" data-v="${id}" title="${label}">${GL[id]}<span>${label}</span></a>`).join("")}</nav>
+      <div class="vx-r">
+        <form class="b-search" id="search" role="search">${IC.search}<input id="q" placeholder="Block or transfer id" autocomplete="off" spellcheck="false" aria-label="Find a block or transfer"></form>
         <a class="b-chip" href="#/profile" id="bchip"></a>
-      </header>
-      <div class="syncline" id="syncline"><i></i></div>
-      <main class="view" id="view"></main>
-    </div>
-    <nav class="tabbar">${["overview", "send", "receive", "activity", "faucet"].map((v) => `<a href="#/${v}" data-v="${v}">${GL[v]}<span>${VIEWS.find((x) => x[0] === v)[1]}</span></a>`).join("")}</nav>
+        <button class="vx-lock" id="lockbtn" title="Lock" aria-label="Lock">${GL.lock}</button>
+      </div>
+    </header>
+    <div class="syncline" id="syncline"><i></i></div>
+    <div class="vx-head"><span class="cap" id="vnum"></span><h1 id="vtitle"></h1></div>
+    <main class="view" id="view"></main>
+    <footer class="vx-status"><span class="live"></span><span>Block <b id="rblock">—</b></span><span class="sep"></span><span id="rhash">connecting</span><span class="sep"></span><span>ring ${L.PARAMS.ringSize || 16} · ${esc(L.PARAMS.kem || "ML-KEM-768")}</span><span class="vx-st-r">${BETA ? "Mainnet Beta" : "Testnet · coins have no value"}</span></footer>
   </div>`;
   $("#lockbtn").onclick = lock;
-  $("#menubtn").onclick = () => document.body.classList.toggle("menu-open");
-  $("#scrim").onclick = () => document.body.classList.remove("menu-open");
   $("#search").onsubmit = (e) => {
     e.preventDefault();
     const q = $("#q").value.trim().toLowerCase();
@@ -357,7 +364,8 @@ function lock() { location.hash = ""; location.reload(); }
 function route() {
   const id = (location.hash.match(/^#\/([a-z]+)/) || [])[1];
   view = VIEWS.some((v) => v[0] === id) ? id : "overview";
-  document.body.classList.remove("menu-open");
+  if (view !== "overview") { stop3d?.(); stop3d = null; }
+  document.body.dataset.view = view;
   $$("[data-v]").forEach((a) => a.classList.toggle("on", a.dataset.v === view));
   const i = VIEWS.findIndex((v) => v[0] === view);
   $("#vnum").textContent = `${String(i + 1).padStart(2, "0")} / ${VIEWS[i][1]}`;
@@ -369,7 +377,7 @@ function route() {
   RENDER[view](v);
   void v.offsetWidth;
   v.classList.add("in");
-  document.querySelector(".main")?.scrollTo?.(0, 0);
+  $(`.dock [data-v="${view}"]`)?.scrollIntoView?.({ block: "nearest", inline: "center" });
   scrollTo(0, 0);
 }
 const rerender = () => { if (RENDER[view] && W.open) { RENDER[view]($("#view"), true); } };
@@ -423,7 +431,7 @@ function sparkSvg(pts) {
   const X = (x) => ((x - x0) / (x1 - x0 || 1)) * W0, Y = (y) => H0 - 6 - (y / y1) * (H0 - 14);
   let d = `M${X(pts[0][0]).toFixed(1)} ${Y(pts[0][1]).toFixed(1)}`;
   for (let i = 1; i < pts.length; i++) d += `H${X(pts[i][0]).toFixed(1)}V${Y(pts[i][1]).toFixed(1)}`;
-  return `<svg viewBox="0 0 ${W0} ${H0}" preserveAspectRatio="none" class="spark-svg"><defs><linearGradient id="spk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9be23a" stop-opacity=".32"/><stop offset="1" stop-color="#9be23a" stop-opacity="0"/></linearGradient></defs><path d="${d}V${H0}H0Z" fill="url(#spk)"/><path d="${d}" fill="none" stroke="#c5f03c" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg viewBox="0 0 ${W0} ${H0}" preserveAspectRatio="none" class="spark-svg"><defs><linearGradient id="spk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6e7eb" stop-opacity=".32"/><stop offset="1" stop-color="#e6e7eb" stop-opacity="0"/></linearGradient></defs><path d="${d}V${H0}H0Z" fill="url(#spk)"/><path d="${d}" fill="none" stroke="#f5f6fa" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 // change outputs: landed in a block where this wallet spent one of its own outputs (our transfer paying itself back)
@@ -463,35 +471,38 @@ RENDER.overview = (v, refresh) => {
   const sp = spendable(A);
   const first = W.cache.outs.length ? Math.min(...W.cache.outs.map((o) => o.h)) : null;
   if (!refresh) {
-    v.innerHTML = `<div class="grid ov">
-      <section class="card hero">
-        <div class="cover">${coverHtml()}<span class="cover-sweep"></span><a class="cv-edit" href="#/profile">${IC.edit}<span>Edit profile</span></a></div>
-        <div class="h-body">
-          <span class="avatar xl">${avatarHtml()}</span>
-          <div class="h-id">
-            ${P.name.trim() ? `<h2>${esc(displayName())}</h2>` : `<h2><a class="h-name" href="#/profile">Name this wallet${IC.edit}</a></h2>`}
-            <span class="h-user">${P.user ? "@" + esc(P.user) + " · " : ""}<code>${esc(short(W.quantum, 12, 8))}</code><button class="ib" data-cp="q" title="Copy quantum address">${IC.copy}</button></span>
-            <p class="h-bio">${P.bio.trim() ? esc(P.bio) : `<span class="dim2">Add a name, a photo and a line about you. It stays in this browser.</span>`}</p>
-            <div class="h-chips"><span class="chip2">${GL.seal}Quantum sealed</span><span class="chip2" id="ovsince">${first != null ? `Since block ${num(first)}` : "No coins yet"}</span>${LINKED ? `<span class="chip2 lk" title="Opened with ${esc(LINKED.name)}">${LINKED.icon ? `<img src="${esc(LINKED.icon)}" alt="">` : GL.wallet}${esc(short(LINKED.account, 6, 4))}</span>` : ""}${P.x ? `<a class="chip2" href="https://x.com/${esc(P.x)}" target="_blank" rel="noopener">${IC.x}@${esc(P.x)}</a>` : ""}${P.tg ? `<a class="chip2" href="https://t.me/${esc(P.tg)}" target="_blank" rel="noopener">${IC.tg}@${esc(P.tg)}</a>` : ""}</div>
+    const chips = `<span class="chip2">${GL.seal}Quantum sealed</span>${LINKED ? `<span class="chip2 lk" title="Opened with ${esc(LINKED.name)}">${LINKED.icon ? `<img src="${esc(LINKED.icon)}" alt="">` : GL.wallet}${esc(short(LINKED.account, 6, 4))}</span>` : ""}${P.x ? `<a class="chip2" href="https://x.com/${esc(P.x)}" target="_blank" rel="noopener">${IC.x}@${esc(P.x)}</a>` : ""}${P.tg ? `<a class="chip2" href="https://t.me/${esc(P.tg)}" target="_blank" rel="noopener">${IC.tg}@${esc(P.tg)}</a>` : ""}`;
+    v.innerHTML = `<div class="ovx">
+      <section class="vault">
+        <canvas class="vault-gl" id="vaultgl" aria-hidden="true"></canvas>
+        <div class="vault-in">
+          <div class="v-hi"><span class="avatar s">${avatarHtml()}</span><span>${TITLES.overview()}</span></div>
+          <div class="v-label"><span class="cap">Spendable</span><span class="pill" id="ovstate">syncing</span></div>
+          <div class="v-num"><b id="ovbal">0</b><small>${esc(tk(A))}</small></div>
+          <div class="b-sub" id="ovsub"></div>
+          <div class="v-act">
+            <a class="btn solid" href="#/send">${IC.up}Send</a>
+            <a class="btn" href="#/receive">${IC.down}Receive</a>
+            <a class="btn" href="#/faucet">${GL.faucet}${BETA ? "Bridge" : "Test coins"}</a>
           </div>
-          ${SMARK("h-mark")}
         </div>
+        <div class="v-addr"><span class="cap">Quantum address</span><code>${esc(short(W.quantum, 14, 10))}</code><button class="ib" data-cp="q" title="Copy quantum address">${IC.copy}</button></div>
       </section>
-      <section class="card bal">
-        <header class="c-head"><h3>Spendable</h3><span class="pill" id="ovstate">syncing</span></header>
-        <div class="b-num"><b id="ovbal">0</b><small>${esc(tk(A))}</small></div>
-        <div class="b-sub" id="ovsub"></div>
-        <div class="spark" id="spark"></div>
-        <div class="b-act"><a class="btn solid sm" href="#/send">${IC.up}Send</a><a class="btn sm" href="#/receive">${IC.down}Receive</a></div>
-      </section>
-      <section class="tiles">
-        ${[["send", "Send", "Sign inside a ring of 16"], ["receive", "Receive", "Sealed with ML-KEM-768"], ["activity", "Activity", "Every movement, sealed"], ["faucet", BETA ? "Bridge" : "Test coins", BETA ? "From Robinhood Chain" : "Free tSANC from the faucet"]]
-          .map(([id, t, s], i) => `<a class="tile" href="#/${id}"><span class="t-ic">${GL[id]}</span><span class="t-tx"><b>${t}</b><small>${s}</small></span><span class="t-n">0${i + 1}</span></a>`).join("")}
-      </section>
-      ${card("Recent activity", `<div class="txs" id="ovtx"></div>`, "act", `<a class="more" href="#/activity">See all ${IC.arrow}</a>`)}
-      ${card("Network", `<div id="ovnet"></div>`, "net", `<span class="pill live-p"><span class="live"></span>live</span>`)}
-      ${card("Security", `<div id="ovsec"></div>`, "sec", `<a class="more" href="#/security">Manage ${IC.arrow}</a>`)}
+      <div class="bento">
+        ${card("Balance over blocks", `<div class="spark" id="spark"></div>`, "b-hist", `<span class="pill" id="ovsince">${first != null ? `Since block ${num(first)}` : "No coins yet"}</span>`)}
+        ${card("Network", `<div id="ovnet"></div>`, "net", `<span class="pill live-p"><span class="live"></span>live</span>`)}
+        ${card("Recent activity", `<div class="txs" id="ovtx"></div>`, "act", `<a class="more" href="#/activity">See all ${IC.arrow}</a>`)}
+        ${card("Identity", `<div class="idc-cover">${coverHtml()}<span class="cover-sweep"></span></div>
+          <div class="idc-body">
+            <span class="avatar m">${avatarHtml()}</span>
+            <div class="idc-id">${P.name.trim() ? `<b>${esc(displayName())}</b>` : `<a class="h-name" href="#/profile">Name this wallet${IC.edit}</a>`}<small>${P.user ? "@" + esc(P.user) : "stays in this browser"}</small></div>
+          </div>
+          <p class="h-bio">${P.bio.trim() ? esc(P.bio) : `<span class="dim2">Add a name, a photo and a line about you. Nobody but you sees it.</span>`}</p>
+          <div class="h-chips">${chips}</div>`, "idc", `<a class="more" href="#/profile">Edit ${IC.arrow}</a>`)}
+        ${card("Security", `<div id="ovsec"></div>`, "sec", `<a class="more" href="#/security">Manage ${IC.arrow}</a>`)}
+      </div>
     </div>`;
+    mount3d("vault", $("#vaultgl"));
     v.querySelector("[data-cp=q]").onclick = () => copy(W.quantum, "Quantum address copied");
   }
   countTo($("#ovbal"), amt(sum(sp.list), A));
@@ -606,8 +617,8 @@ function drawQr(cv, text) {
   const size = (n + margin * 2) * cell;
   cv.width = cv.height = size;
   const g = cv.getContext("2d");
-  g.fillStyle = "#eef5e4"; g.fillRect(0, 0, size, size);
-  g.fillStyle = "#0b0e08";
+  g.fillStyle = "#f5f6fa"; g.fillRect(0, 0, size, size);
+  g.fillStyle = "#0c0d0f";
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
 }
 function download(blob, name) {

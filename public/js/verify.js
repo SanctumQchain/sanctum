@@ -1,27 +1,9 @@
-// SANCTUM verify page: the shared nav, then live numbers from the node every 20 seconds, the links and the $SANC
+// SANCTUM verify page (shared header and footer come from common.js): live numbers from the node every 20 seconds, the links and the $SANC
 // contract once config/site.json names them, and copy buttons.
 import { $, $$, api, esc, num, copy } from "/js/common.js";
 
 const S = window.SITE || {};
 const EXPLORER = "https://robinhoodchain.blockscout.com";
-
-// ---------- nav (same behaviour as the landing) ----------
-$$(".dd").forEach((dd) => {
-  const btn = $(".dd-btn", dd);
-  btn.onclick = (e) => {
-    e.stopPropagation();
-    const open = !dd.classList.contains("open");
-    $$(".dd").forEach((x) => { x.classList.remove("open"); $(".dd-btn", x).setAttribute("aria-expanded", "false"); });
-    dd.classList.toggle("open", open);
-    btn.setAttribute("aria-expanded", String(open));
-  };
-});
-document.addEventListener("click", (e) => { if (!e.target.closest(".dd")) $$(".dd").forEach((x) => x.classList.remove("open")); });
-addEventListener("keydown", (e) => { if (e.key === "Escape") { $$(".dd").forEach((x) => x.classList.remove("open")); document.body.classList.remove("menu"); } });
-$("#burger").onclick = () => { const on = document.body.classList.toggle("menu"); $("#burger").setAttribute("aria-expanded", String(on)); };
-$$(".links a").forEach((a) => a.addEventListener("click", () => document.body.classList.remove("menu")));
-// social links stay hidden until config/site.json names them
-for (const [id, url] of [["gh", S.github], ["xl", S.x], ["tgl", S.telegram], ["f-gh", S.github], ["f-x", S.x], ["f-tg", S.telegram]]) { const a = document.getElementById(id); if (a && url) { a.href = url; a.hidden = false; } }
 
 // ---------- reveal ----------
 const rv = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rv.unobserve(e.target); } }), { threshold: 0.1 });
@@ -104,7 +86,7 @@ if (S.github) {
   go.innerHTML = `<a class="link" href="${esc(S.github)}" target="_blank" rel="noopener">${esc(S.github.replace(/^https?:\/\//, ""))}</a>`;
   set("#pv-code-chip", "open code", "vf-chip");
   set("#vf-report", "For anything public, open an issue on GitHub.");
-  $("#vf-report-cta").innerHTML = `<a class="pill dark lg" href="${esc(S.github)}/issues" target="_blank" rel="noopener">Open an issue</a>`;
+  $("#vf-report-cta").innerHTML = `<a class="btn solid" href="${esc(S.github)}/issues" target="_blank" rel="noopener">Open an issue</a>`;
 }
 
 // ---------- copy ----------
