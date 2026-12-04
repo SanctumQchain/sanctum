@@ -15,6 +15,14 @@ section { position: relative; }
 .hfoot { position: absolute; left: 0; right: 0; bottom: 92px; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 0 max(24px, 7vw); }
 .hfoot h1 { font: 300 clamp(18px, 1.9vw, 26px)/1.2 var(--display); color: var(--fog); letter-spacing: -.01em; }
 .hfoot h1 b { font-weight: 400; color: var(--ice); }
+.hl { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; }
+.hca .ca { background: rgba(4, 5, 3, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-color: rgba(155, 226, 58, .28); padding: 9px 9px 9px 16px; font-size: 12.5px; }
+.hca .cap { white-space: nowrap; flex: none; }
+.hca .hca-soon { padding: 9px 16px; cursor: default; }
+.hca .hca-soon code { color: var(--fog); }
+.hca .hca-on code { color: var(--ice); white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.hca .hca-copy { font: 500 11px var(--display); letter-spacing: .02em; background: #76b900; color: #071000; border-radius: 999px; padding: 6px 12px; flex: none; }
+.hca .hca-on:hover { border-color: rgba(155, 226, 58, .6); }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .b { position: relative; display: inline-flex; align-items: center; justify-content: center; font: 500 15px var(--display); padding: 17px 30px; border-radius: 999px; border: 1px solid var(--line); background: rgba(228, 236, 217, .06); color: var(--ice); transition: transform .25s, background .25s, box-shadow .25s; white-space: nowrap; }
 .b:hover { transform: translateY(-2px); background: rgba(228, 236, 217, .12); }

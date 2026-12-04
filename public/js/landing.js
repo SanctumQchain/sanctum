@@ -6,6 +6,13 @@ const smooth = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x *
 // the nav logo stays hidden on the landing until the hero S flies up into it (see dock())
 document.body.classList.add("dock");
 $("#close-ca").outerHTML = caChip();
+// hero CA: "soon" until config/site.json carries the contract, then the full address with a copy button
+{
+  const S = window.SITE || {}, t = esc(S.ticker || "SANC"), ca = S.ca || "";
+  $("#hero-ca").innerHTML = ca
+    ? `<button class="ca hca-on" type="button" data-copy="${esc(ca)}" title="Copy the $${t} contract address"><span class="cap">$${t} · CA</span><code>${esc(ca)}</code><span class="hca-copy">Copy</span></button>`
+    : `<span class="ca hca-soon" title="The contract address is posted here, on X and in Telegram at launch"><span class="cap">$${t} · CA</span><code>soon</code></span>`;
+}
 
 function watch(el, fn, margin = "120px") {
   const io = new IntersectionObserver(([e]) => fn(e.isIntersecting), { rootMargin: margin });
