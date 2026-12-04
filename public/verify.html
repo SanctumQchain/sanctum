@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Verify · SANCTUM</title>
+<meta name="description" content="Every claim SANCTUM makes, next to the place you can check it yourself: live chain numbers, the parameters every node enforces, the tests, and what has not been audited yet.">
+<meta name="theme-color" content="#050705">
+<meta property="og:title" content="Verify SANCTUM · proofs, not promises"><meta property="og:description" content="Every claim, next to the place you can check it yourself.">
+<meta property="og:image" content="/img/calm/hero2.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon-32.png?v=7" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=7" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7">
+<link rel="stylesheet" href="/css/calm.css?v=6">
+<link rel="stylesheet" href="/css/verify.css?v=3">
+<script src="/config.js"></script>
+</head>
+<body class="calm">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="SANCTUM home"><img src="/img/mark.webp" width="30" height="30" alt=""><span>Sanctum</span></a>
+    <nav class="links" aria-label="Main">
+      <a href="/#pay">How it works</a>
+      <div class="dd"><button class="dd-btn" aria-expanded="false">Network<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+        <div class="dd-menu">
+          <a href="/dashboard"><b>SANCTUM App</b><span>Balance, sealed transfers and your profile</span></a>
+          <a href="/explorer"><b>Explorer</b><span>Every block, and a check for every transfer</span></a>
+          <a href="/mine"><b>Mine</b><span>Argon2id in your browser or from the command line</span></a>
+          <a href="/docs#api"><b>Node API</b><span>Blocks, transfers and proofs in plain JSON</span></a>
+        </div></div>
+      <a href="/docs">Docs</a>
+      <a href="/verify" aria-current="page">Verify</a>
+      <a href="/whitepaper">Whitepaper</a>
+    </nav>
+    <div class="nav-r">
+      <a class="circ" id="gh" hidden target="_blank" rel="noopener" aria-label="SANCTUM on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .2a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.4 7.4 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z"/></svg></a>
+      <a class="circ" id="xl" hidden target="_blank" rel="noopener" aria-label="SANCTUM on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.2h3.7l-8 9.2 9.4 12.4h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L.1 1.2h7.6l5.2 6.9 6-6.9Zm-1.3 19.4h2L6.5 3.3H4.3l13.3 17.3Z"/></svg></a>
+      <a class="circ" id="tgl" hidden target="_blank" rel="noopener" aria-label="SANCTUM on Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 3.6 18.6 19.4c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.2-8.3c.4-.4-.1-.6-.6-.2L6 13 1.1 11.5c-1.1-.3-1.1-1.1.2-1.6l19.1-7.4c.9-.3 1.7.2 1.5 1.1Z"/></svg></a>
+      <a class="pill dark" href="/dashboard">Open app</a>
+      <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- head -->
+<section class="vf-head">
+  <div class="vf-head-media" aria-hidden="true"><img src="/img/calm/hero2.jpg" alt=""></div>
+  <div class="vf-head-shade" aria-hidden="true"></div>
+  <div class="wrap vf-head-in">
+    <span class="vf-kicker"><i class="vf-dot" id="lv-dot"></i><span id="lv-age">Reading the chain…</span></span>
+    <h1>Don't trust it.<br>Check it.</h1>
+    <p class="vf-lede">Every claim SANCTUM makes, next to the place you can check it yourself. The numbers on this page are read live from the SANCTUM node while you have it open.</p>
+    <div class="vf-jump"><a href="#live">Live now</a><a href="#claims">The claims</a><a href="#review">Tested, and not yet</a><a href="#run">Run it yourself</a></div>
+  </div>
+</section>
+
+<!-- live -->
+<section class="sec vf-sec" id="live">
+  <div class="wrap">
+    <div class="sec-head"><h2>Live, right now.</h2><p>Read from the node as this page loads, then again every 20 seconds.</p></div>
+    <div class="vf-live">
+      <a class="vf-tile" href="/explorer">
+        <span class="vf-tile-t">SANCTUM testnet</span>
+        <b id="lv-height">…</b>
+        <span id="lv-chain">Waiting for the node</span>
+        <em>Open the explorer</em>
+      </a>
+      <a class="vf-tile" href="/explorer">
+        <span class="vf-tile-t">Sealed outputs</span>
+        <b id="lv-sealed">…</b>
+        <span id="lv-sealed-sub">Counting outputs</span>
+        <em>See them block by block</em>
+      </a>
+      <a class="vf-tile" href="/bridge">
+        <span class="vf-tile-t">Bridge to Robinhood Chain</span>
+        <b id="lv-bridge-t" class="warn">Not deployed</b>
+        <span id="lv-bridge-sub">The contract is written and tested. It goes on chain paused, with its source verified, before Mainnet Beta.</span>
+        <em>About the bridge</em>
+      </a>
+      <a class="vf-tile" id="lv-token-link" href="#pv-ca">
+        <span class="vf-tile-t">$SANC contract</span>
+        <b id="lv-token">Not yet</b>
+        <span id="lv-token-sub">Announced at launch. Any address before that is fake.</span>
+        <em id="lv-token-go">Why there is none yet</em>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- claims -->
+<section class="sec vf-sec vf-claims" id="claims">
+  <div class="wrap">
+    <div class="sec-head"><h2>The claims, and how to check them.</h2><p>Six things we say about SANCTUM. Each one comes with a way to see it for yourself, or says plainly that it is not there yet.</p></div>
+    <ol class="vf-list">
+      <li class="vf-proof">
+        <span class="vf-n">01</span>
+        <div class="vf-body">
+          <h3>Receivers are sealed, amounts are hidden, and senders sign inside a ring of 16.</h3>
+          <p>Open any transfer on the explorer and press Verify. Your browser re-runs the ring signature, the range proofs and the balance check by itself; it takes nothing from the node on trust.</p>
+          <div class="vf-go"><a class="link" id="pv-tx" href="/explorer">Pick any transfer</a></div>
+        </div>
+        <span class="vf-chip">in your browser</span>
+      </li>
+      <li class="vf-proof">
+        <span class="vf-n">02</span>
+        <div class="vf-body">
+          <h3>The network runs the parameters we publish.</h3>
+          <p>These values come straight from the node right now. They are the same ones every node checks every block against.</p>
+          <div class="vf-kv" id="pv-params"><span>Receivers</span><code>…</code><span>Senders</span><code>…</code><span>Proof of work</span><code>…</code><span>Trusted setup</span><code>…</code><span>Block time</span><code>…</code></div>
+          <div class="vf-go"><a class="link" href="/api/status" target="_blank" rel="noopener">See the raw JSON</a></div>
+        </div>
+        <span class="vf-chip live">live</span>
+      </li>
+      <li class="vf-proof">
+        <span class="vf-n">03</span>
+        <div class="vf-body">
+          <h3>SANCTUM is its own chain, from its own genesis.</h3>
+          <p id="pv-genesis">Block 0 of the testnet was made on 4 December 2026. No balance or history from any other chain is carried over, and a node refuses a data folder that comes from another genesis.</p>
+          <div class="vf-go"><a class="link" href="/block/0">Open block 0</a></div>
+        </div>
+        <span class="vf-chip live">live</span>
+      </li>
+      <li class="vf-proof">
+        <span class="vf-n">04</span>
+        <div class="vf-body">
+          <h3>The bridge contract is written and tested, and not deployed yet.</h3>
+          <p>Only its operator releases, each SANCTUM payment at most once, never more than is locked, and within a daily limit per token. Its owner can pause it, set the limits and name the operator, but has no function that takes locked funds for itself. 18 tests pass, one of them against the real USDG contract on a fork of Robinhood Chain. It will be deployed paused, with its source verified, and its address shown here.</p>
+          <div class="vf-go"><a class="link" href="/bridge">About the bridge</a></div>
+        </div>
+        <span class="vf-chip">tested</span>
+      </li>
+      <li class="vf-proof">
+        <span class="vf-n">05</span>
+        <div class="vf-body">
+          <h3>The code is public and BSD-3 licensed.</h3>
+          <p id="pv-code">The chain, the wallet, the explorer, the miner and the bridge contract are one public repository under the BSD-3 license. Clone it and run the tests below.</p>
+          <div class="vf-go" id="pv-code-go" hidden></div>
+        </div>
+        <span class="vf-chip" id="pv-code-chip">open code</span>
+      </li>
+      <li class="vf-proof">
+        <span class="vf-n">06</span>
+        <div class="vf-body">
+          <h3>There will be one $SANC contract.</h3>
+          <p id="pv-ca">$SANC is not launched yet. Its contract address is announced at launch and shown here. Any address posted before that is fake.</p>
+          <div class="vf-go" id="pv-ca-go" hidden></div>
+        </div>
+        <span class="vf-chip">official</span>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- review -->
+<section class="sec vf-sec" id="review">
+  <div class="wrap">
+    <div class="sec-head"><h2>Tested, and not yet.</h2><p>An honest line between what has been checked and what still has to be.</p></div>
+    <div class="vf-review">
+      <article class="vf-card">
+        <span class="vf-card-t">Tested in house</span>
+        <h3>What runs on every change</h3>
+        <ul class="vf-ul">
+          <li><b>15</b> chain tests: keys and addresses, sealed outputs, range proofs, full transfers, multi-asset rules and rollback</li>
+          <li><b>18</b> bridge contract tests, 1 of them a fuzz test with 5,000 random runs and 1 against the real USDG contract on a fork of Robinhood Chain</li>
+          <li>Browser runs of the real pages: make a wallet, take test coins, verify a transfer, mine</li>
+        </ul>
+        <p class="vf-small">These are our own tests. They are not an audit.</p>
+      </article>
+      <article class="vf-card vf-not">
+        <span class="vf-card-t">Not yet</span>
+        <h3>What still has to happen</h3>
+        <ul class="vf-ul">
+          <li>No outside audit. The SANCTUM chain code is new; an independent review comes before mainnet.</li>
+          <li>Senders: the ring of 16 still rests on elliptic curves, so a future quantum computer could point out the real sender. Receivers on quantum addresses and amounts stay sealed. Perigee, the planned upgrade, moves spend proofs to hash-based proofs.</li>
+          <li>The bridge contract is not deployed, and the bridge is closed on this network.</li>
+          <li>Testnet coins have no value.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- run it -->
+<section class="sec vf-sec" id="run">
+  <div class="wrap">
+    <div class="sec-head"><h2>Run it yourself.</h2><p>Node 22 or newer and Foundry are all you need.</p></div>
+    <div class="vf-term">
+      <div class="vf-term-bar"><span>terminal</span><button class="vf-copy" id="copy-run" type="button">Copy</button></div>
+<pre id="run-cmds"><code><i># the chain: 15 tests</i>
+npm ci && npm test
+
+<i># the bridge contract: 18 tests</i>
+cd contracts && forge install --no-git foundry-rs/forge-std
+forge test --match-contract SanctumBridgeTest
+forge test --match-contract SanctumBridgeForkTest --fork-url robinhood
+
+<i># your own node, following another one and checking every block</i>
+cd .. && PEER=&lt;node url&gt; npm start</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- found something -->
+<section class="vf-end">
+  <div class="wrap vf-end-in">
+    <div>
+      <h2>Found something?</h2>
+      <p id="vf-report">Tell the team. A public channel for reports opens with the project's accounts; until then this page has no contact to give.</p>
+    </div>
+    <div class="vf-end-cta" id="vf-report-cta"><a class="pill dark lg" href="/docs">Read the docs</a></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <div class="f-brand"><a class="brand" href="/"><img src="/img/mark.webp" width="30" height="30" alt=""><span>Sanctum</span></a><p>A private proof-of-work chain. Privacy with no expiry date.</p></div>
+    <div class="f-col"><h4>Network</h4><a href="/dashboard">SANCTUM App</a><a href="/explorer">Explorer</a><a href="/mine">Mine</a><a href="/dashboard#/faucet">Test coins</a></div>
+    <div class="f-col"><h4>Developers</h4><a href="/docs">Docs</a><a href="/docs#api">Node API</a><a href="/verify">Verify</a><a href="/explorer">Status</a><a id="f-gh" hidden target="_blank" rel="noopener">GitHub</a></div>
+    <div class="f-col"><h4>Project</h4><a href="/whitepaper">Whitepaper</a><a href="/#roadmap">Roadmap</a><a href="/#token">$SANC</a><a id="f-x" hidden target="_blank" rel="noopener">X</a><a id="f-tg" hidden target="_blank" rel="noopener">Telegram</a></div>
+  </div>
+  <div class="wrap footer-bot"><span>© 2026 SANCTUM</span><span>Testnet coins have no value.</span></div>
+</footer>
+
+<script type="module" src="/js/verify.js?v=2"></script>
+</body>
+</html>

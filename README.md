@@ -1,0 +1,85 @@
+# SANCTUM
+
+Private proof-of-work chain. Privacy with no expiry date.
+
+Every transfer hides the sender (ring of 16, MLSAG), the receiver (one-time keys; ML-KEM-768 capsules on `sancq1`
+addresses) and the amount (Pedersen commitments + 48-bit range proofs). Argon2id proof of work, no trusted setup, no
+block signers.
+
+Receivers on quantum addresses and amounts are built to stay sealed after Q-day. Senders are not yet: the ring still
+rests on elliptic curves, so a future quantum computer could point out which ring member was really spent. Perigee,
+the planned upgrade, moves spend proofs to hash-based proofs.
+
+One Node.js program is the node, explorer, browser wallet, faucet and miner.
+
+```
+npm install
+npm start                                  # http://127.0.0.1:9350 — own chain + built-in miner + faucet
+PEER=<node url> npm start                  # follow another node, verify every block locally
+node tools/miner.mjs --node <url> --address <sancq1… address> --threads 4
+```
+
+| Path | What |
+|---|---|
+| `lib/crypto.mjs` | ristretto255, keys/addresses, one-time outputs, ML-KEM-768, MLSAG, range proofs |
+| `lib/tx.mjs` | wire format, canonical encoding, build + verify transfers, block headers |
+| `lib/chain.mjs` | SQLite chain state, consensus rules, LWMA difficulty, mempool, rollback |
+| `lib/params.mjs` | network profiles (testnet, beta), assets, emission, amount formatting |
+| `server/` | HTTP API, built-in miner, node wallets (faucet, bridge), bridge service, peer sync |
+| `contracts/` | `SanctumBridge.sol` (Robinhood Chain side of the bridge) and its Foundry tests |
+| `public/` | site: landing, the app (`/dashboard`), explorer, wallet, mine, bridge, docs, whitepaper, verify |
+| `tools/` | `build.mjs` (browser bundle), `genesis.mjs` (multi-asset reserve), `miner.mjs`, `deploy-bridge.mjs`, tests below |
+
+## Networks
+
+| Profile | Network id | Coin | Address prefixes |
+|---|---|---|---|
+| `NETWORK=testnet` (default) | `sanctum-testnet-1` | tSANC, 8 decimals, no value | `sanc1…` (classic), `sancq1…` (quantum) |
+| `NETWORK=beta` | `sanctum-beta-1` | SANC (5 decimals) + USDG (6 decimals) | same |
+
+The testnet genesis is 4 December 2026, 00:00 UTC. A node refuses a data folder from another genesis.
+
+`NETWORK=beta` adds bridged assets next to SANC (today: USDG). Every output names its asset in the clear while its
+amount and receiver stay sealed. A transfer moves one asset: its ring members, outputs and fee are all of that asset,
+and decoys are drawn from that asset's own outputs. The coinbase pays one output per asset it collected fees in. The
+reserves a bridge releases from sit in the genesis block with public amounts.
+
+```
+node tools/genesis.mjs beta --to faucet --sanc 1000000 --usdg 1000000 --split 64   # writes config/genesis-beta.json
+NETWORK=beta PORT=9351 npm start                                                    # keeps its chain in data-beta/
+```
+
+## Bridge (Robinhood Chain ⇄ SANCTUM)
+
+Not deployed. `contracts/src/SanctumBridge.sol` will hold what is locked on Robinhood Chain. `lock(token, amount, dest)`
+takes the tokens (`dest` = sha256 of the receiving SANCTUM address); the node's bridge service (`server/bridge.mjs`,
+run with `NETWORK=beta BRIDGE=1`) pays the same amount out of the reserve as a sealed output on SANCTUM. Coins come
+back by sending them to the bridge's SANCTUM address with a sealed memo naming the Robinhood address; after the
+SANCTUM confirmations the operator calls `release`, which the contract allows once per SANCTUM reference, never above
+what is locked, and within a per-token daily limit. The owner can pause, set limits and name the operator; it has no
+function that takes locked funds. `/bridge` is the page.
+
+```
+(cd contracts && forge install foundry-rs/forge-std --no-git)                  # once
+(cd contracts && forge test)                                                   # 17 unit + fuzz tests
+(cd contracts && forge test --match-contract Fork --fork-url https://robinhood-rpc.publicnode.com)   # real USDG
+node tools/bridge-e2e.mjs                                                      # anvil + node, both directions, restart
+node tools/bridge-ui-test.mjs                                                  # the /bridge page with an injected wallet
+```
+
+Bridge environment: `BRIDGE_RPC`, `BRIDGE_CONTRACT`, `BRIDGE_START_BLOCK`, `BRIDGE_TOKENS` (comma list),
+`BRIDGE_OPERATOR_KEY_FILE`, `BRIDGE_SEED_FILE`, `BRIDGE_RH_CONFIRMATIONS`, `BRIDGE_POLL_MS`, `GENESIS_FILE`.
+Keys default to `~/.config/sanctum/`.
+
+## Tests
+
+`npm test` (crypto, transfers, multi-asset rules) · `node tools/faucet-test.mjs` (end-to-end on a
+running node) · `node tools/ui-test.mjs` and `node tools/send-ui-test.mjs` (real browser) ·
+`node tools/beta-ui-test.mjs` (beta: faucet USDG, private USDG transfer, explorer verify) · `node tools/crawl.mjs`
+(every page at three widths).
+
+Environment: `NETWORK`, `PORT`, `DATA_DIR`, `PUBLIC=1` (hide `/_*` work pages), `TRUST_PROXY=1` (behind a proxy), `MINER=0`,
+`MINER_THREADS`, `MINER_DUTY`, `MINER_ADDRESS`, `FAUCET=0`, `FAUCET_SEED_FILE` (default `~/.config/sanctum/faucet.seed`),
+`PEER`.
+
+Testnet. tSANC has no value. $SANC is not launched yet. No outside audit yet. BSD-3-Clause, see `LICENSE`.

@@ -1,0 +1,60 @@
+node_modules/
+data/
+data-*/
+.env
+.env.*
+*.log
+.DS_Store
+# local only: design references, raw art, internal work pages, deploy script, dev genesis files
+_ref/
+art/
+public/_pilihan/
+public/_fonts/
+public/_concepts/
+deploy.sh
+tools/ref-shots.mjs
+config/genesis-*.json
+# only the typefaces the site uses (the rest belong to the local font board)
+public/fonts/*
+!public/fonts/outfit-*.woff2
+!public/fonts/geist-mono-*.woff2
+!public/fonts/OFL-Outfit.txt
+!public/fonts/OFL-GeistMono.txt
+!public/fonts/fraunces-*.woff2
+!public/fonts/inter-tight-*.woff2
+!public/fonts/OFL-Fraunces.txt
+!public/fonts/OFL-InterTight.txt
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/lib/
+public/_film/
+konten/
+KONTEN X SANCTUM/
+public/_board/
+# the Telegram bot and ops tooling stay private (moderation rules, server details)
+server/telegram.mjs
+server/tgbot.mjs
+server/tgmod.mjs
+server/tgmedia.mjs
+server/buybot.mjs
+server/llm.mjs
+server/bot-main.mjs
+server/assets/
+tools/set-ca.mjs
+tools/tg-team-reply.mjs
+tools/telegram-setup.mjs
+tools/tgmod-test.mjs
+tools/id-scan.py
+tools/app-audit.mjs
+server/feekeeper.mjs
+
+tools/launch-rehearsal.mjs
+
+# Mainnet Beta rehearsal: signs with the real keys toward a local fork only
+tools/beta-rehearsal.mjs
+# launch-day material: page patch and runbook (private until used)
+_launch/
+
+# notes carried over from SELEN, local only
+_reference/
