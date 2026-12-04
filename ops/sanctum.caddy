@@ -1,0 +1,29 @@
+# SANCTUM testnet node, Node :9350
+sanctumchain.network {
+	encode {
+		zstd
+		gzip
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/plain*
+			header Content-Type application/json*
+			header Content-Type application/javascript*
+			header Content-Type text/javascript*
+			header Content-Type image/svg+xml*
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	request_body {
+		max_size 3MB
+	}
+	reverse_proxy 127.0.0.1:9350
+}
+www.sanctumchain.network {
+	redir https://sanctumchain.network{uri} permanent
+}
