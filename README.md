@@ -4,7 +4,7 @@
 
 Private proof-of-work chain. Sealed now, sealed after Q-day.
 
-[X](https://x.com/sanctum_chain) · [Telegram](https://t.me/sanctumchain) · Website coming soon · Testnet
+[Website](https://sanctumchain.network) · [X](https://x.com/sanctum_chain) · [Telegram](https://t.me/sanctumchain) · Testnet
 
 Every transfer hides the sender (ring of 16, MLSAG), the receiver (one-time keys; ML-KEM-768 capsules on `sancq1`
 addresses) and the amount (Pedersen commitments + 48-bit range proofs). Argon2id proof of work, no trusted setup, no
