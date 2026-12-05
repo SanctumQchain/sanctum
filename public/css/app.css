@@ -59,7 +59,7 @@ tr.new td { animation: flash 1.6s ease; }
 .assetpick button:hover { color: var(--ice); }
 .assetpick button.on { background: var(--hi); color: #0c0d0f; box-shadow: 0 0 18px -4px rgba(190, 191, 195, .7); }
 .hist .amt small { font: 400 11px var(--mono); color: var(--fog); letter-spacing: .08em; margin-left: 4px; }
-.bal b { font: 500 clamp(40px, 5vw, 68px)/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff, #dfe0e4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bal b { font: 500 clamp(40px, 5vw, 68px)/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fff, #dfe0e4); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .12em; margin-right: -.12em; /* room for the last glyph: the chrome is clipped to the box */ }
 .bal b small { font: 400 14px/1 var(--mono); color: var(--fog); -webkit-text-fill-color: var(--fog); letter-spacing: .1em; margin-left: 8px; }
 .tabs { display: flex; gap: 6px; padding: 5px; border: 1px solid var(--line); border-radius: 999px; margin-bottom: 22px; overflow-x: auto; width: max-content; max-width: 100%; background: rgba(4, 5, 7, .5); }
 .tabs button { height: 38px; padding: 0 18px; border: 0; background: none; font: 500 14px/1 var(--display); color: var(--fog); cursor: pointer; border-radius: 999px; white-space: nowrap; transition: background .2s, color .2s; }

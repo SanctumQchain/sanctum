@@ -204,7 +204,7 @@ body[data-view="overview"] .vx-head { display: none; }
 .v-hi em { font-style: normal; color: var(--fog); }
 .v-label { display: flex; align-items: center; gap: 12px; margin-top: clamp(10px, 3vh, 34px); }
 .v-num { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.v-num b { font: 500 clamp(56px, 7.4vw, 112px)/.95 var(--display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; background: var(--chrome-tx); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .05em; }
+.v-num b { font: 500 clamp(56px, 7.4vw, 112px)/.95 var(--display); letter-spacing: -.05em; font-variant-numeric: tabular-nums; background: var(--chrome-tx); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .05em; padding-right: .12em; margin-right: -.12em; /* room for the last glyph: the chrome is clipped to the box */ }
 .v-num small { font: 400 14px var(--mono); color: var(--fog); }
 .b-sub { display: flex; gap: 16px; flex-wrap: wrap; font: 400 11.5px var(--mono); color: var(--fog); }
 .d { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--steel); margin-right: 7px; }
@@ -391,7 +391,7 @@ a.chip2:hover { border-color: var(--ice); }
 .fz-art { position: relative; width: 128px; height: 128px; display: grid; place-items: center; }
 .fz-art .gl { position: relative; z-index: 1; width: 88px; height: 88px; filter: drop-shadow(0 16px 30px rgba(190, 191, 195, .55)); animation: float 5s ease-in-out infinite; }
 .fz-glow { position: absolute; inset: 8px; border-radius: 50%; background: radial-gradient(circle, rgba(190, 191, 195, .4), transparent 70%); filter: blur(10px); }
-.fz-amt b { font: 500 52px/1 var(--display); letter-spacing: -.03em; background: linear-gradient(180deg, #fff 20%, #edeef2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fz-amt b { font: 500 52px/1 var(--display); letter-spacing: -.03em; background: linear-gradient(180deg, #fff 20%, #edeef2); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .12em; margin-right: -.12em; /* room for the last glyph: the chrome is clipped to the box */ }
 .fz-amt small { display: block; font: 400 12px var(--mono); color: var(--fog); margin-top: 8px; }
 .fz .btn.big { max-width: 380px; }
 .fz .note { max-width: 46ch; }
