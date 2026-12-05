@@ -48,7 +48,7 @@ try {
   const deploy = async (a, ...args) => { const c = await new ethers.ContractFactory(a.abi, a.bytecode.object, owner).deploy(...args); await c.waitForDeployment(); return c; };
   const usdg = await deploy(mock, "USDG", 6, 0), stoken = await deploy(mock, "SANCQ1", 18, 0), bridge = await deploy(br, operator.address);
   await (await bridge.setToken(await usdg.getAddress(), true, 1, 1, 1_000_000n * 10n ** 6n, 100_000n * 10n ** 6n)).wait();
-  await (await bridge.setToken(await stoken.getAddress(), true, 0, 10n ** 10n, 10n ** 27n, 10n ** 25n)).wait();
+  await (await bridge.setToken(await stoken.getAddress(), true, 0, 10n ** BigInt(18 - L.asset(0).decimals), 10n ** 27n, 10n ** 25n)).wait();
   await (await usdg.mint(userW.address, 1_000n * 10n ** 6n)).wait();
 
   writeFileSync(join(tmp, "operator.key"), KEYS.operator);
@@ -58,7 +58,7 @@ try {
     g.on("exit", (c) => (c ? rej(new Error("genesis failed")) : res()));
   });
   const node = spawn(process.execPath, ["server.mjs"], {
-    cwd: HERE, stdio: "ignore",
+    cwd: HERE, stdio: ["ignore", "ignore", "inherit"], // node errors show up in the test output
     env: { ...process.env, NETWORK: "beta", PORT: String(NODE_PORT), DATA_DIR: join(tmp, "data"), GENESIS_FILE: join(tmp, "genesis.json"), FAUCET: "0", MINER: "1", MINER_THREADS: "2",
       MINER_ADDRESS: L.keysFromSeed(new Uint8Array(32).fill(3)).quantum, BRIDGE: "1", BRIDGE_RPC: EVM, BRIDGE_CONTRACT: await bridge.getAddress(),
       BRIDGE_TOKENS: `${await usdg.getAddress()},${await stoken.getAddress()}`, BRIDGE_OPERATOR_KEY_FILE: join(tmp, "operator.key"),
@@ -109,8 +109,9 @@ try {
 
   // wait until the arrived USDG is spendable, then send 40 back
   await page.click('#dir button[data-d="out"]');
-  await page.waitForFunction(() => /On SANCTUM: 150 USDG spendable/.test(document.querySelector("#have")?.textContent || ""), { timeout: 15 * 60_000, polling: 3000 });
-  ok(true, "150 USDG spendable on SANCTUM");
+  // the bridge pays the amount less the SANCTUM network fee, so what arrives is just under 150
+  await page.waitForFunction(() => { const m = /On SANCTUM: ([\d,.]+) USDG spendable/.exec(document.querySelector("#have")?.textContent || ""); const v = m ? Number(m[1].replace(/,/g, "")) : 0; return v > 149 && v <= 150; }, { timeout: 15 * 60_000, polling: 3000 });
+  ok(true, "spendable on SANCTUM: " + (await page.$eval("#have", (e) => e.textContent)).slice(0, 80));
   if (shots) await page.screenshot({ path: `${shots}/bridge-out-form.png` });
   await page.$eval("#amt", (e) => (e.value = ""));
   await page.type("#amt", "40");

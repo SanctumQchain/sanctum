@@ -73,7 +73,7 @@ async function block(id) {
   try { [b] = await Promise.all([api(`/api/block/${id}`), NP]); }
   catch (e) { view.innerHTML = head("Block not found", esc(e.message), searchBox); bindSearch(); return; }
   const h = b.header;
-  view.innerHTML = head(`Block <em>#${num(b.height)}</em>`, `${b.ntx} transaction${b.ntx === 1 ? "" : "s"} · sealed ${ago(b.time)} · ${num(b.confirmations)} confirmations`,
+  view.innerHTML = head(`Block <em>#${num(b.height)}</em>`, `${b.ntx} transaction${b.ntx === 1 ? "" : "s"} · sealed ${ago(b.time)} · ${num(b.confirmations)} confirmation${Number(b.confirmations) === 1 ? "" : "s"}`,
     `<div style="display:flex;gap:8px">${b.height > 0 ? `<a class="btn sm" href="/block/${b.height - 1}">← ${num(b.height - 1)}</a>` : ""}${b.next ? `<a class="btn sm" href="/block/${b.height + 1}">${num(b.height + 1)} →</a>` : ""}</div>${searchBox}`) + `
     <div class="page"><div class="kv">
       <div>Block id</div><div>${esc(b.id)}</div>
@@ -105,7 +105,7 @@ async function tx(id) {
   const aOf = (id) => AS.find((a) => a.id === (id ?? 0)) || AS[0];
   const fmtA = (v, id) => { const { decimals: dc } = aOf(id), one = 10n ** BigInt(dc), x = BigInt(v ?? 0), fr = (x % one).toString().padStart(dc, "0").replace(/0+$/, ""); return (x / one).toLocaleString("en-US") + (fr ? "." + fr : ""); };
   const multiA = AS.length > 1;
-  const where = d.inMempool ? `<span class="tag live">pending in mempool</span>` : `in <a class="ac" href="/block/${d.block.height}">block #${num(d.block.height)}</a> · ${num(d.confirmations)} confirmations`;
+  const where = d.inMempool ? `<span class="tag live">pending in mempool</span>` : `in <a class="ac" href="/block/${d.block.height}">block #${num(d.block.height)}</a> · ${num(d.confirmations)} confirmation${Number(d.confirmations) === 1 ? "" : "s"}`;
   const ins = t.in.map((i, k) => `<div class="inp"><span class="lbl">Input ${k} · key image</span><div class="ki">${esc(i.ki)}</div>
       <span class="lbl">Ring of ${i.ring.length} (global output index)</span><div class="ringgrid">${i.ring.map((g, j) => `<a href="/tx/${d.ring[k][j].txid}" title="output ${g}">${g}</a>`).join("")}</div>
       <span class="lbl">Pseudo commitment</span><div class="ki dim">${esc(i.pc)}</div></div>`).join("");

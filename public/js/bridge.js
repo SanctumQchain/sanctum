@@ -190,8 +190,12 @@ function max() {
   }
 }
 
+// the contract's state (paused, locked, cap) changes while the page is open: read it again on every refresh
+const reloadCfg = async () => { try { const c = await api("/api/bridge"); if (c?.tokens?.length) S.cfg = c; } catch { /* keep the last reading */ } };
+
 async function refresh() {
   try {
+    await reloadCfg();
     S.st = await api("/api/status");
     $("#netpill").textContent = `block ${num(S.st.height)}`;
     // scan new outputs for the SANCTUM wallet
@@ -239,8 +243,10 @@ async function activity() {
 
 // ---------- the two directions ----------
 async function bridgeIn() {
-  const msg = $("#gomsg"), t = tok();
+  const msg = $("#gomsg");
   msg.className = "note";
+  await reloadCfg();
+  const t = tok();
   try {
     if (S.cfg.paused) throw new Error("The bridge is paused on Robinhood Chain right now.");
     const amountSanc = L.parseAsset($("#amt").value || "0", t.asset);
@@ -270,8 +276,10 @@ async function bridgeIn() {
 }
 
 async function bridgeOut() {
-  const msg = $("#gomsg"), t = tok();
+  const msg = $("#gomsg");
   msg.className = "note";
+  await reloadCfg();
+  const t = tok();
   try {
     if (S.cfg.paused) throw new Error("The bridge is paused on Robinhood Chain right now: a transfer to it would wait until it opens.");
     const amount = L.parseAsset($("#amt").value || "0", t.asset);

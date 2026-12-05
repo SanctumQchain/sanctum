@@ -11,6 +11,10 @@ main.wrap { padding-top: 130px; padding-bottom: 40px; min-height: 70vh; }
 .row2 > * { min-width: 0; border: 1px solid var(--line); background: var(--carbon); border-radius: 20px; overflow: hidden; }
 .row2 .blockhead { padding: 15px 20px; }
 .row2 .empty { padding: 26px 20px; }
+/* two tables side by side: tighter cells so the last column (Reward, Fee) is not cut off at laptop widths */
+.row2 .tbl th, .row2 .tbl td { padding-left: 12px; padding-right: 12px; }
+.row2 .tbl th:first-child, .row2 .tbl td:first-child { padding-left: 20px; }
+.row2 .tbl th:last-child, .row2 .tbl td:last-child { padding-right: 20px; }
 .blockhead { display: flex; align-items: center; gap: 12px; padding: 15px 0; border-bottom: 1px solid var(--line); }
 .blockhead h3 { font: 400 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--fog); }
 .blockhead .r { margin-left: auto; }

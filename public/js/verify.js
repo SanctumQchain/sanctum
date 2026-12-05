@@ -16,7 +16,7 @@ let lastRead = 0, failing = false;
 function paintStatus(st) {
   const p = st.params || {};
   set("#lv-height", `block ${num(st.height)}`);
-  set("#lv-chain", `${(Number(st.avgBlockTime) || p.targetBlockTime || 30).toFixed(0)} s blocks on average · ${num(st.transfers)} private transfers so far`);
+  set("#lv-chain", `${(Number(st.avgBlockTime) || p.targetBlockTime || 30).toFixed(0)} s blocks on average · ${num(st.transfers)} private transfer${Number(st.transfers) === 1 ? "" : "s"} so far`);
   const share = st.outputs ? Math.round((st.quantumOutputs / st.outputs) * 1000) / 10 : 0;
   set("#lv-sealed", `${num(st.quantumOutputs)} of ${num(st.outputs)}`);
   set("#lv-sealed-sub", `${share}% of all outputs carry an ML-KEM-768 capsule; amounts are hidden in every one`);
