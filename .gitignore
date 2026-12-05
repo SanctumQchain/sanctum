@@ -64,3 +64,8 @@ _launch/
 
 # notes carried over from SELEN, local only
 _reference/
+
+# content kit: local tools, media and the board stay off the server
+bin/
+media/
+tools/kit/
