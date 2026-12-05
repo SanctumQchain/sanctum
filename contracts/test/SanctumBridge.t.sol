@@ -8,11 +8,12 @@ contract MockToken {
     string public symbol;
     uint8 public decimals;
     uint256 public feeBps; // transfer fee taken by the token itself
+    uint256 public totalSupply;
     mapping(address => uint256) public balanceOf;
     mapping(address => mapping(address => uint256)) public allowance;
 
     constructor(string memory s, uint8 d, uint256 fee) { symbol = s; decimals = d; feeBps = fee; }
-    function mint(address to, uint256 a) external { balanceOf[to] += a; }
+    function mint(address to, uint256 a) external { balanceOf[to] += a; totalSupply += a; }
     function approve(address s, uint256 a) external returns (bool) { allowance[msg.sender][s] = a; return true; }
     function transfer(address to, uint256 a) external returns (bool) { _move(msg.sender, to, a); return true; }
     function transferFrom(address f, address to, uint256 a) external returns (bool) {

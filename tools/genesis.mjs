@@ -53,7 +53,7 @@ if (arg("sanc-from")) {
   console.log(`  ${sym} total supply ${ethers.formatUnits(supply, dec)} on chain ${net.chainId}`);
 }
 for (const a of PARAMS.assets) {
-  const raw = arg(a.ticker.toLowerCase());
+  const raw = arg(a.ticker.toLowerCase()) ?? (a.id === 0 ? arg("sanc") : undefined); // --sancq1 or --sanc
   if (raw && raw !== "0") { if (amounts.has(a.id)) throw new Error(`give --${a.ticker.toLowerCase()} or --sanc-from, not both`); amounts.set(a.id, parseAsset(raw, a.id)); }
 }
 

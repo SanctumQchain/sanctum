@@ -96,15 +96,22 @@ const headers = (type, path, data) => ({
   "content-security-policy": csp(path, data),
 });
 
+// every page is told which network this node runs, before any script: <html data-net="testnet|beta">. Text written for
+// one network only carries class only-t / only-b (site.css hides the other), so switching NETWORK switches the copy.
+const NET = PARAMS.multiAsset ? "beta" : "testnet";
+const tagNet = (data) => Buffer.from(data.toString("utf8").replace(/<html\b(?![^>]*data-net)/i, `<html data-net="${NET}"`));
+
 async function notFound(req, res) {
-  const page = await readFile(join(ROOT, "404.html")).catch(() => null);
+  const raw = await readFile(join(ROOT, "404.html")).catch(() => null);
+  const page = raw && tagNet(raw);
   if (page) { res.writeHead(404, headers(TYPES[".html"], "/404.html", page)); res.end(req.method === "HEAD" ? undefined : page); }
   else res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found");
 }
 async function sendFile(req, res, file, path) {
   try {
     if (!(await stat(file)).isFile()) throw 0;
-    const data = await readFile(file);
+    let data = await readFile(file);
+    if (extname(file) === ".html") data = tagNet(data);
     res.writeHead(200, headers(TYPES[extname(file)] || "application/octet-stream", path, data));
     res.end(req.method === "HEAD" ? undefined : data);
   } catch { await notFound(req, res); }

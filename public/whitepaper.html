@@ -12,9 +12,9 @@
 <header class="top"></header>
 <main class="wrap"><div class="inner">
 <article class="paper">
-  <span class="cap">Whitepaper · testnet edition · December 2026</span>
+  <span class="cap">Whitepaper · <span class="only-t">testnet edition</span><span class="only-b">Mainnet Beta edition</span> · December 2026</span>
   <h1 class="h-l" style="margin-top:16px">SANCTUM: sealed now,<br><em>sealed after Q-day</em></h1>
-  <p class="meta">Version 0.1 · describes the code running on sanctum-testnet-1 · BSD-3-Clause</p>
+  <p class="meta">Version 0.1 · describes the code running on <span class="only-t">sanctum-testnet-1</span><span class="only-b">sanctum-beta-1</span> · BSD-3-Clause</p>
 
   <div class="abstract"><p>Blockchains are permanent and copied by everyone, so their privacy has to last as long as the data does. Private payment systems in use today locate a payment's receiver with elliptic-curve Diffie–Hellman, which a large quantum computer breaks. Whoever archives such a chain today can later recover, for any known address, every payment it received. SANCTUM is a proof-of-work chain that keeps every transfer private by default and locates receivers with ML-KEM-768, a lattice key-encapsulation mechanism standardised as FIPS 203. Amounts are hidden by perfectly hiding Pedersen commitments with 48-bit range proofs; spends hide in rings of sixteen. We describe the construction, the consensus rules, what the design does and does not protect against a quantum adversary, and the planned move of spend proofs to hash-based constructions.</p></div>
 
@@ -66,10 +66,11 @@
   <p>Perigee is the planned upgrade that moves spend proofs off elliptic curves. Its goals: membership proofs over the entire output set rather than a ring of sixteen, built from hash-based commitments and proof systems whose security rests on collision resistance; and a binding commitment scheme that does not depend on discrete logarithms. The specification, implementation and review will happen in public before mainnet, which will start from a fresh genesis with Perigee active from the first block.</p>
 
   <h2><small>9</small>The token</h2>
-  <p>$SANCQ1 will be the Robinhood Chain token of SANCTUM; it is not launched yet. A bridge contract, written and tested but not yet deployed, is designed to carry $SANCQ1 and USDG into the sealed chain on Mainnet Beta. The testnet coin tSANCQ1 is distinct and has no value.</p>
+  <p class="only-t">$SANCQ1 will be the Robinhood Chain token of SANCTUM; it is not launched yet. A bridge contract, written and tested but not yet deployed, is designed to carry $SANCQ1 and USDG into the sealed chain on Mainnet Beta. The testnet coin tSANCQ1 is distinct and has no value.</p>
+  <p class="only-b">$SANCQ1 is the Robinhood Chain token of SANCTUM. A bridge contract on Robinhood Chain carries $SANCQ1 and USDG into the sealed chain: a lock there is paid out here, from a reserve fixed in the genesis block, as a sealed output in the same asset; sending it back to the bridge address with an EVM address releases it there. The SANCQ1 reserve is the token's total supply on Robinhood Chain (less any mining fund, which miners receive over time), so the sealed chain can never hold more SANCQ1 than exists. Mainnet Beta has no block reward beyond the fees each block carries, plus a fixed mining fund only if its genesis sets one.</p>
 
   <h2><small>10</small>Status and limitations</h2>
-  <p>The public testnet runs the construction described above. The implementation is new and unaudited. Ring members are chosen by the wallet from a mix of recent and historical outputs; better decoy selection is an open item. Quantum addresses are long because they carry a full ML-KEM public key. The browser wallet downloads every output and scans locally, so the node never learns which outputs belong to it; when spending, it requests only the sixteen ring members together, the same set the transfer later publishes.</p>
+  <p><span class="only-t">The public testnet</span><span class="only-b">Mainnet Beta</span> runs the construction described above. The implementation is new and unaudited. Ring members are chosen by the wallet from a mix of recent and historical outputs; better decoy selection is an open item. Quantum addresses are long because they carry a full ML-KEM public key. The browser wallet downloads every output and scans locally, so the node never learns which outputs belong to it; when spending, it requests only the sixteen ring members together, the same set the transfer later publishes.</p>
   <p>Comments and review are welcome.</p>
 </article>
 </div></main>

@@ -32,19 +32,21 @@
       <h2><small>01 · Introduction</small>What SANCTUM is</h2>
       <p>SANCTUM is a proof-of-work Layer 1 where privacy is not a setting. Every transfer hides three things: which output was spent, who received the new outputs, and how much moved. The chain still lets anyone check that no coins were created from nothing and that nothing was spent twice.</p>
       <p>What sets it apart is the receiver. Most private chains find a payment's receiver with elliptic-curve Diffie–Hellman. That works today, but a large quantum computer running Shor's algorithm would let anyone who knows an address go back through an archived chain and pick out every payment to it. SANCTUM quantum addresses use <b>ML-KEM-768</b>, the lattice key-encapsulation scheme standardised by NIST as FIPS 203, so recorded payments stay closed after that day.</p>
-      <p>The node, block explorer, browser wallet, faucet and miner are one open-source Node.js program. The public testnet runs on exactly the code described here.</p>
+      <p>The node, block explorer, browser wallet, faucet and miner are one open-source Node.js program. <span class="only-t">The public testnet</span><span class="only-b">Mainnet Beta</span> runs on exactly the code described here.</p>
     </section>
 
     <section id="start">
       <h2><small>02 · Quick start</small>From nothing to a private payment</h2>
       <ol>
         <li>Open the <a class="ac" href="/wallet">wallet</a> and create a wallet. Write down the 24 words and pick a password for this browser.</li>
-        <li>Open the <b>Faucet</b> tab and request tSANCQ1. The coins arrive after the next block.</li>
+        <li class="only-t">Open the <b>Faucet</b> tab and request tSANCQ1. The coins arrive after the next block.</li>
+        <li class="only-b">Open the <a class="ac" href="/bridge">bridge</a>, connect the Robinhood Chain wallet that holds $SANCQ1 or USDG and lock an amount. It arrives at your address as a sealed output, less the SANCTUM network fee.</li>
         <li>Wait about five minutes. New outputs can sit in a ring once they have 10 confirmations.</li>
         <li>Send some to a friend's <code>sancq1…</code> address. Open the transfer in the <a class="ac" href="/explorer">explorer</a> and press <b>Verify in your browser</b>.</li>
         <li>Want more? Point the <a class="ac" href="/mine">miner</a> at your address.</li>
       </ol>
-      <div class="callout">tSANCQ1 is a test coin. It has no value and will not carry over to mainnet.</div>
+      <div class="callout only-t">tSANCQ1 is a test coin. It has no value and will not carry over to mainnet.</div>
+      <div class="callout only-b">Every SANCQ1 and USDG output on Mainnet Beta is paid from the bridge reserve against tokens locked on Robinhood Chain.</div>
     </section>
 
     <section id="addresses">
@@ -88,7 +90,8 @@ tag = SHA-256("sanctum/tag" ‖ ss)[0]  one-byte view tag for fast scanning</pre
       <h3>Range proofs</h3>
       <p>Each output commitment is split into 48 bit commitments C<sub>i</sub> = r<sub>i</sub>·G + b<sub>i</sub>·2<sup>i</sup>·H, with Σr<sub>i</sub> = y. A two-member ring signature over {C<sub>i</sub>, C<sub>i</sub> − 2<sup>i</sup>H} proves each b<sub>i</sub> is 0 or 1. The amount is therefore between 0 and 2<sup>48</sup> − 1 and cannot wrap around the group order to mint coins.</p>
       <h3>Fees</h3>
-      <p>0.0001 tSANCQ1 per started 1,000 bytes. A typical two-output transfer to quantum addresses is about 17 kB.</p>
+      <p class="only-t">0.0001 tSANCQ1 per started 1,000 bytes. A typical two-output transfer to quantum addresses is about 17 kB.</p>
+      <p class="only-b">A transfer moves one asset and pays its fee in that asset: 1 SANCQ1 or 0.001 USDG per started 1,000 bytes. A typical two-output transfer to quantum addresses is about 17 kB.</p>
     </section>
 
     <section id="consensus">
@@ -97,14 +100,15 @@ tag = SHA-256("sanctum/tag" ‖ ss)[0]  one-byte view tag for fast scanning</pre
       <p>Difficulty retargets every block with a linearly weighted moving average over the last 45 solve times, aiming at 30 seconds. Timestamps must exceed the median of the last 11 blocks and may run at most 120 seconds ahead of a node's clock. Nodes follow the chain with the most cumulative work.</p>
       <p>Nobody signs a block. There is no validator set, no stake and no block-signing key to steal.</p>
       <h3>Emission</h3>
-      <p>The first transaction of each block is the coinbase. It pays 32 tSANCQ1 plus fees to the miner's address as a one-time output. The reward halves every 1,051,200 blocks (about a year) down to a tail of 0.5 tSANCQ1. Coinbase amounts are public by design so anyone can audit supply; the receiver is still hidden.</p>
+      <p class="only-b">The first transaction of each block is the coinbase. On Mainnet Beta it pays the fees the block's transfers carried, in each asset, to the miner's address as one-time outputs, plus a fixed amount per block from the mining fund only if the genesis sets one (see <code>/api/network</code>). There is no other block reward: every SANCQ1 here is backed by $SANCQ1 locked on Robinhood Chain. Coinbase amounts are public by design; the receiver is still hidden.</p>
+      <p class="only-t">The first transaction of each block is the coinbase. It pays 32 tSANCQ1 plus fees to the miner's address as a one-time output. The reward halves every 1,051,200 blocks (about a year) down to a tail of 0.5 tSANCQ1. Coinbase amounts are public by design so anyone can audit supply; the receiver is still hidden.</p>
     </section>
 
     <section id="params">
-      <h2><small>07 · Parameters</small>Testnet constants</h2>
+      <h2><small>07 · Parameters</small><span class="only-t">Testnet constants</span><span class="only-b">Mainnet Beta constants</span></h2>
       <table>
         <tr><th>Constant</th><th>Value</th></tr>
-        <tr><td>network</td><td>sanctum-testnet-1</td></tr>
+        <tr><td>network</td><td><span class="only-t">sanctum-testnet-1</span><span class="only-b">sanctum-beta-1</span></td></tr>
         <tr><td>block time</td><td>30 s target, LWMA over 45 blocks</td></tr>
         <tr><td>ring size</td><td>16</td></tr>
         <tr><td>maturity</td><td>10 blocks before an output can sit in a ring</td></tr>
@@ -112,7 +116,7 @@ tag = SHA-256("sanctum/tag" ‖ ss)[0]  one-byte view tag for fast scanning</pre
         <tr><td>KEM</td><td>ML-KEM-768 (FIPS 203), 1,184-byte keys, 1,088-byte capsules</td></tr>
         <tr><td>group</td><td>ristretto255</td></tr>
         <tr><td>proof of work</td><td>Argon2id, 2 MiB, t = 1, p = 1</td></tr>
-        <tr><td>units</td><td>1 tSANCQ1 = 10<sup>8</sup> atomic units</td></tr>
+        <tr><td>units</td><td><span class="only-t">1 tSANCQ1 = 10<sup>8</sup> atomic units</span><span class="only-b">1 SANCQ1 = 10<sup>5</sup> atomic units · 1 USDG = 10<sup>6</sup></span></td></tr>
         <tr><td>limits</td><td>16 inputs, 16 outputs, 250 kB per transfer, 200 transfers or 4 MB per block</td></tr>
         <tr><td>trusted setup</td><td>none</td></tr>
       </table>
@@ -174,22 +178,26 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
         <tr><td>no inflation</td><td>sound</td><td>needs Perigee: binding of commitments rests on discrete log</td></tr>
       </table>
       <p>Put plainly: a future quantum computer could tell which of the sixteen ring members a recorded input really spent, and in principle forge new spends. It could not tell who received a payment sent to a <code>sancq1</code> address, or how much. Perigee moves spend proofs to hash-based constructions to close the first two gaps.</p>
-      <div class="callout">The code is new and has not been audited. Treat the testnet as an experiment.</div>
+      <div class="callout">The code is new and has not been audited. <span class="only-t">Treat the testnet as an experiment.</span><span class="only-b">Treat Mainnet Beta as a beta and keep amounts small.</span></div>
     </section>
 
     <section id="token">
       <h2><small>12 · Bridge and $SANCQ1</small>From testnet to Mainnet Beta</h2>
-      <p>$SANCQ1 will be the Robinhood Chain token of SANCTUM. It is not launched yet, and it is separate from tSANCQ1, the testnet coin.</p>
+      <p class="only-t">$SANCQ1 will be the Robinhood Chain token of SANCTUM. It is not launched yet, and it is separate from tSANCQ1, the testnet coin.</p>
+      <p class="only-b">$SANCQ1 is the Robinhood Chain token of SANCTUM. On Mainnet Beta it moves as SANCQ1, a sealed coin with 5 decimals, next to USDG.</p>
       <p id="ca-line">Contract address: published at launch.</p>
-      <p>The bridge contract, <code>contracts/src/SanctumBridge.sol</code>, is written and tested and not deployed yet. On Mainnet Beta it locks $SANCQ1 and USDG on Robinhood Chain, and the node's bridge service pays the same amount out on SANCTUM as a sealed output. Coins go back by sending them to the bridge's SANCTUM address with a sealed memo naming the Robinhood address; after the SANCTUM confirmations the operator releases them, at most once per SANCTUM payment, never above what is locked and within a daily limit per token. The owner can pause the contract, set its limits and name the operator, but has no function that takes locked funds.</p>
-      <div class="callout">The bridge is closed on the testnet. It opens with Mainnet Beta, after the contract is deployed paused and its source is verified.</div>
+      <p>The bridge contract, <code>contracts/src/SanctumBridge.sol</code>, <span class="only-t">is written and tested and not deployed yet. On Mainnet Beta it locks</span><span class="only-b">runs on Robinhood Chain (its address is on <a class="ac" href="/verify">/verify</a> and <a class="ac" href="/bridge">/bridge</a>). It locks</span> $SANCQ1 and USDG on Robinhood Chain, and the node's bridge service pays the same amount out on SANCTUM as a sealed output. Coins go back by sending them to the bridge's SANCTUM address with a sealed memo naming the Robinhood address; after the SANCTUM confirmations the operator releases them, at most once per SANCTUM payment, never above what is locked and within a daily limit per token. The owner can pause the contract, set its limits and name the operator, but has no function that takes locked funds.</p>
+      <div class="callout only-t">The bridge is closed on the testnet. It opens with Mainnet Beta, after the contract is deployed paused and its source is verified.</div>
+      <div class="callout only-b">The bridge is open within its limits: a cap per token and a daily release limit. A lock below the network fee is not paid out.</div>
     </section>
 
     <section id="status">
       <h2><small>13 · Current status</small>Where things stand</h2>
       <ul>
-        <li><b>On the testnet:</b> sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, faucet, browser and CLI mining, peer sync.</li>
-        <li><b>Next:</b> $SANCQ1 on Robinhood Chain, and the bridge contract deployed paused with its source verified.</li>
+        <li class="only-t"><b>On the testnet:</b> sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, faucet, browser and CLI mining, peer sync.</li>
+        <li class="only-t"><b>Next:</b> $SANCQ1 on Robinhood Chain, and the bridge contract deployed paused with its source verified.</li>
+        <li class="only-b"><b>Done:</b> the public testnet, from 4 December 2026.</li>
+        <li class="only-b"><b>Live on Mainnet Beta:</b> $SANCQ1 and USDG through the bridge, sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, browser and CLI mining, peer sync.</li>
         <li><b>Planned:</b> Perigee: hash-based spend proofs and full-chain anonymity, specified and reviewed in public.</li>
         <li><b>After an outside audit:</b> mainnet from a fresh genesis with Perigee active at block one.</li>
       </ul>

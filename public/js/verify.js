@@ -36,12 +36,17 @@ function paintStatus(st) {
 }
 
 
-// the bridge, once a node runs it (Mainnet Beta): what the contract holds against what the reserve paid out
+// the bridge, once a node runs it (Mainnet Beta): open or paused, and what the contract holds, read from the chain
 function paintBridge(b) {
-  const el = $("#lv-bridge");
-  if (!el || !b?.tokens?.length) return;
+  if (!b?.tokens?.length) return;
   const u = (v, d, k = 2) => { const x = BigInt(v ?? 0), one = 10n ** BigInt(d), fr = (x % one).toString().padStart(d, "0").slice(0, k).replace(/0+$/, ""); return (x / one).toLocaleString("en-US") + (fr ? "." + fr : ""); };
-  el.innerHTML = `Read just now: ${b.tokens.map((t) => `<b class="vf-live-v">${esc(u(t.locked, t.decimals))} ${esc(t.symbol)}</b> locked on Robinhood Chain${t.miningFund && t.miningFund !== "0" ? ` (${esc(u(t.miningFund, t.decimals, 0))} of it the mining fund)` : ""}`).join(", ")}. The bridge is <b class="vf-live-v">${b.paused ? "paused" : "open"}</b>.`;
+  set("#lv-bridge-t", b.paused ? "Paused" : "Open", b.paused ? "warn" : "ok");
+  set("#lv-bridge-sub", `${b.tokens.map((t) => `${u(t.locked, t.decimals)} ${t.symbol}`).join(" and ")} locked on Robinhood Chain${b.tokens.some((t) => t.miningFund && t.miningFund !== "0") ? " (part of it the mining fund)" : ""} · contract ${b.contract.slice(0, 6)}…${b.contract.slice(-4)}`);
+}
+// deployed but this node still runs the testnet: on chain, paused until launch day
+if (S.bridge?.contract) {
+  set("#lv-bridge-t", "Deployed, paused", "warn");
+  set("#lv-bridge-sub", `On Robinhood Chain at ${S.bridge.contract.slice(0, 6)}…${S.bridge.contract.slice(-4)}. It opens with Mainnet Beta.`);
 }
 
 
@@ -50,7 +55,7 @@ async function read() {
   if (st.status === "fulfilled") paintStatus(st.value);
   const recent = tx.status === "fulfilled" ? (tx.value.recent || []).find((t) => t.nin > 0) : null;
   if (recent) { const a = $("#pv-tx"); a.href = `/tx/${recent.id}`; a.textContent = "Verify the latest transfer"; }
-  if ($("#lv-bridge")) api("/api/bridge").then(paintBridge, () => {});
+  if (st.status === "fulfilled" && st.value.multiAsset) api("/api/bridge").then(paintBridge, () => {});
   const ok = st.status === "fulfilled";
   failing = !ok;
   if (ok) lastRead = Date.now();

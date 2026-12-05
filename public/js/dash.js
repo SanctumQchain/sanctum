@@ -56,7 +56,7 @@ function gateShell(inner, mode = "") {
         <div class="gx-copy">
           <span class="cap">SANCTUM App</span>
           <h1>The sealed layer, <em>in your hands.</em></h1>
-          <p>Send and receive sealed payments on the testnet. Keys and profile stay in this browser; the network only ever sees sealed transfers.</p>
+          <p>Send and receive sealed payments ${NET0.beta ? "in SANCQ1 and USDG on Mainnet Beta" : "on the testnet"}. Keys and profile stay in this browser; the network only ever sees sealed transfers.</p>
         </div>
         <div class="gx-panel" id="gxp"></div>
       </div>

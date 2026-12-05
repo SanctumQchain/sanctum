@@ -436,9 +436,11 @@ async function chart() {
 // ---------- roadmap rail fills when seen ----------
 // the lit part ends on the last running phase
 function railFill() {
-  const railEl = $("#rail"), line = $(".rail-line", railEl), dots = $$(".rp-dot", railEl), lit = $$(".rp", railEl).map((r) => r.classList.contains("live") || r.classList.contains("now")).lastIndexOf(true);
+  // only the phases shown for this network (the others carry only-t / only-b and are hidden)
+  const railEl = $("#rail"), line = $(".rail-line", railEl), cards = $$(".rp", railEl).filter((r) => r.getClientRects().length);
+  const lit = cards.map((r) => r.classList.contains("live") || r.classList.contains("now")).lastIndexOf(true);
   if (lit < 0) return;
-  const lr = line.getBoundingClientRect(), dr = dots[lit].getBoundingClientRect();
+  const lr = line.getBoundingClientRect(), dr = $(".rp-dot", cards[lit]).getBoundingClientRect();
   railEl.style.setProperty("--fill", `${Math.max(0, dr.left + dr.width / 2 - lr.left)}px`);
   railEl.style.setProperty("--fill-v", `${Math.max(0, dr.top + dr.height / 2 - lr.top)}px`);
 }

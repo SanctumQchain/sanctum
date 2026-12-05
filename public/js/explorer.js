@@ -49,7 +49,7 @@ async function home() {
     const r = await api("/api/txs?limit=14");
     const all = [...r.mempool.map((t) => ({ ...t, where: `<span class="tag live">pending</span>` })), ...r.recent.map((t) => ({ ...t, where: `<a href="/block/${t.height}">#${num(t.height)}</a>` }))];
     $("#txs").innerHTML = all.length ? all.map((t) => `<tr><td class="hi"><a href="/tx/${t.id}">${short(t.id, 10, 6)}</a> ${t.quantum ? '<span class="tag q">q</span>' : ""}</td><td>${t.where}</td><td>${t.nin} / ${t.nout}</td><td>${coin(t.fee, 5)}</td></tr>`).join("")
-      : `<tr><td colspan="4" class="empty">No private transfers yet. Rings need ${16} mature outputs, then the faucet and wallets start moving coins.</td></tr>`;
+      : `<tr><td colspan="4" class="empty">No private transfers yet. Rings need ${16} mature outputs, then ${N.beta ? "the bridge" : "the faucet"} and wallets start moving coins.</td></tr>`;
   }
   function minis(st) {
     $("#minis").innerHTML = [

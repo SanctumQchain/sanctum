@@ -187,3 +187,7 @@ footer.foot .f-bot { display: flex; justify-content: space-between; gap: 12px 30
 .pbtn.go:hover, .btn.solid:hover, .btn.acc:hover { background: #d8d9dd; border-color: #d8d9dd; }
 .ann b { background: #bebfc3; color: #0c0d0f; }
 .tabs button.on { background: #bebfc3; color: #0c0d0f; }
+
+/* one network's copy: the node marks <html data-net="testnet|beta"> (server.mjs) */
+html[data-net="beta"] .only-t { display: none !important; }
+html:not([data-net="beta"]) .only-b { display: none !important; }

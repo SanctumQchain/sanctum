@@ -1,6 +1,7 @@
 node_modules/
 data/
 data-*/
+data-bot/
 .env
 .env.*
 *.log
@@ -14,6 +15,8 @@ public/_concepts/
 deploy.sh
 tools/ref-shots.mjs
 config/genesis-*.json
+# … except the Mainnet Beta genesis: tools/launch.mjs commits it at launch so every node can check block 0
+!config/genesis-beta.json
 # only the typefaces the site uses (the rest belong to the local font board)
 public/fonts/*
 !public/fonts/outfit-*.woff2
@@ -32,7 +35,10 @@ public/_film/
 konten/
 KONTEN X SANCTUM/
 public/_board/
-# the Telegram bot and ops tooling stay private (moderation rules, server details)
+# the Telegram bot and ops tooling stay private (moderation rules, server details); deploy.sh ships them separately
+bot/
+test/bot.test.mjs
+ops/sanctum-bot.service
 server/telegram.mjs
 server/tgbot.mjs
 server/tgmod.mjs

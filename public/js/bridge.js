@@ -52,7 +52,12 @@ async function boot() {
   try { if (S.st && !S.st.multiAsset) throw new Error("no bridge on this network"); S.cfg = await api("/api/bridge"); }
   catch {
     $("#netinfo").textContent = S.st ? S.st.network : "";
-    app.innerHTML = `<div class="gate">${tick}<span class="cap">Not open on this network yet</span><h2 class="h-m">The bridge opens with SANCTUM Mainnet Beta.</h2>
+    app.innerHTML = S.st?.multiAsset
+      // Mainnet Beta, but the bridge service did not answer: say so instead of the testnet text
+      ? `<div class="gate">${tick}<span class="cap">Bridge not answering</span><h2 class="h-m">The bridge service did not answer just now.</h2>
+      <p class="body">Your funds are not affected: locks and releases are recorded on Robinhood Chain and paid out once the service answers again. Reload in a minute.</p>
+      <div class="btns"><a class="btn solid" href="/bridge">Reload</a><a class="btn" href="/verify">Check /verify</a></div></div>`
+      : `<div class="gate">${tick}<span class="cap">Not open on this network yet</span><h2 class="h-m">The bridge opens with SANCTUM Mainnet Beta.</h2>
       <p class="body">Until then the testnet runs on its own: take tSANCQ1 from the faucet, send private transfers and mine from the browser.</p>
       <div class="btns"><a class="btn solid" href="/wallet">Open the wallet</a><a class="btn" href="/docs">Read the docs</a></div></div>`;
     return;

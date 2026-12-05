@@ -1,13 +1,14 @@
 // Deploy SanctumBridge to Robinhood Chain and map its tokens. Dry run by default: prints the plan, balances and cost.
-//   node tools/deploy-bridge.mjs                         plan only (creates the deployer/operator keys if missing)
-//   node tools/deploy-bridge.mjs --go                    deploy + map USDG
+//   node tools/deploy-bridge.mjs                         plan only (needs the keys; --new-keys creates any that are missing)
+//   node tools/deploy-bridge.mjs --go                    deploy + map USDG, then pause (tools/launch.mjs opens it at launch)
 //   node tools/deploy-bridge.mjs --go --sanc 0xCA…      … and map $SANCQ1 too
 //   node tools/deploy-bridge.mjs --map-sanc 0xCA… [--go]          the deployed bridge: map $SANCQ1 (simulates without --go).
 //                                                                  The mapping (asset 0, unit) can never change afterwards.
 //   node tools/deploy-bridge.mjs --paused false|true [--go]        open or pause the bridge
-//   --rpc <url> --config <file>: a fork rehearsal, without touching config/bridge-4663.json
-// Keys live in ~/.config/sanctum (chmod 600): deployer.key (contract owner) and bridge-operator.key (releases; copy it
-// to the server). Writes config/bridge-<chainId>.json with the address and start block for the node.
+//   --rpc <url> --config <file> --usdg <addr>: a rehearsal on a local chain, without touching config/bridge-4663.json
+// Keys live in ~/.config/sanctum (or SANCTUM_KEYS_DIR, chmod 600): deployer.key (contract owner) and bridge-operator.key
+// (releases; tools/launch.mjs copies it to the server). Writes config/bridge-<chainId>.json with the address and start
+// block for the node.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -21,17 +22,21 @@ const args = process.argv.slice(2);
 const flag = (k) => args.includes(`--${k}`);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const RPC = opt("rpc", "https://robinhood-rpc.publicnode.com");
-const USDG = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
+const USDG = opt("usdg", "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168");
 // launch limits (raise later with setToken): USDG cap and daily release limit, $SANCQ1 cap = 1 billion
 const LIMITS = {
   usdg: { cap: BigInt(opt("usdg-cap", "50000")) * 10n ** 6n, daily: BigInt(opt("usdg-daily", "10000")) * 10n ** 6n },
-  sanctum: { cap: BigInt(opt("sanc-cap", "1000000000")) * 10n ** 18n, daily: BigInt(opt("sanctum-daily", "50000000")) * 10n ** 18n },
+  sanc: { cap: BigInt(opt("sanc-cap", "1000000000")) * 10n ** 18n, daily: BigInt(opt("sanc-daily", "50000000")) * 10n ** 18n },
 };
-const CFG = join(homedir(), ".config", "sanctum");
-mkdirSync(CFG, { recursive: true, mode: 0o700 });
+const CFG = process.env.SANCTUM_KEYS_DIR || join(homedir(), ".config", "sanctum");
 function key(name) {
   const f = join(CFG, name);
-  if (!existsSync(f)) { writeFileSync(f, ethers.Wallet.createRandom().privateKey + "\n", { mode: 0o600 }); chmodSync(f, 0o600); }
+  if (!existsSync(f)) {
+    if (!flag("new-keys")) { console.error(`no ${f}: run once with --new-keys to create the deployer and operator keys`); process.exit(1); }
+    mkdirSync(CFG, { recursive: true, mode: 0o700 });
+    writeFileSync(f, ethers.Wallet.createRandom().privateKey + "\n", { mode: 0o600 }); chmodSync(f, 0o600);
+    console.log(`created ${f}`);
+  }
   return readFileSync(f, "utf8").trim();
 }
 
@@ -45,7 +50,7 @@ const gasPrice = (await provider.getFeeData()).gasPrice;
 const [bal, opBal] = await Promise.all([provider.getBalance(deployer.address), provider.getBalance(operator.address)]);
 const initCode = art.bytecode.object + ethers.AbiCoder.defaultAbiCoder().encode(["address"], [operator.address]).slice(2);
 const estDeploy = await provider.estimateGas({ from: deployer.address, data: initCode });
-const need = (estDeploy + 2n * 130_000n) * gasPrice;
+const need = (estDeploy + 3n * 130_000n) * gasPrice; // deploy, map USDG, pause
 console.log(`chain ${net.chainId} · gas price ${ethers.formatUnits(gasPrice, "gwei")} gwei`);
 console.log(`deployer (owner)  ${deployer.address}  balance ${ethers.formatEther(bal)} ETH  · needs ≈ ${ethers.formatEther(need)} ETH (+ margin)`);
 console.log(`operator          ${operator.address}  balance ${ethers.formatEther(opBal)} ETH  · each release ≈ ${ethers.formatEther(95_000n * gasPrice)} ETH`);
@@ -94,7 +99,9 @@ const addr = await bridge.getAddress();
 console.log(`✓ SanctumBridge ${addr} (block ${rc.blockNumber}, tx ${rc.hash})`);
 await (await bridge.setToken(USDG, true, 1, 1, LIMITS.usdg.cap, LIMITS.usdg.daily)).wait();
 console.log("✓ mapped USDG → asset 1");
-const tokens = [USDG];
+const tokens = [ethers.getAddress(USDG)];
 if (opt("sanc")) { await mapSanc(bridge); tokens.push(ethers.getAddress(sancCa)); }
+// closed until launch day: nobody can lock before the Mainnet Beta node is there to pay out
+if (!flag("open")) { await (await bridge.setPaused(true)).wait(); console.log("✓ paused (tools/launch.mjs opens it)"); }
 writeFileSync(out, JSON.stringify({ chainId: Number(net.chainId), contract: addr, startBlock: rc.blockNumber, owner: deployer.address, operator: operator.address, tokens }, null, 1) + "\n");
 console.log(`✓ ${out}`);

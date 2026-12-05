@@ -34,7 +34,7 @@
     <div class="sec-head"><h2>Live, right now.</h2><p>Read from the node as this page loads, then again every 20 seconds.</p></div>
     <div class="vf-live">
       <a class="vf-tile" href="/explorer">
-        <span class="vf-tile-t">SANCTUM testnet</span>
+        <span class="vf-tile-t"><span class="only-t">SANCTUM testnet</span><span class="only-b">SANCTUM Mainnet Beta</span></span>
         <b id="lv-height">…</b>
         <span id="lv-chain">Waiting for the node</span>
         <em>Open the explorer</em>
@@ -89,7 +89,7 @@
         <span class="vf-n">03</span>
         <div class="vf-body">
           <h3>SANCTUM is its own chain, from its own genesis.</h3>
-          <p id="pv-genesis">Block 0 of the testnet was made on 4 December 2026. No balance or history from any other chain is carried over, and a node refuses a data folder that comes from another genesis.</p>
+          <p id="pv-genesis">Block 0 is SANCTUM's own genesis. No balance or history from any other chain is carried over, and a node refuses a data folder that comes from another genesis.</p>
           <div class="vf-go"><a class="link" href="/block/0">Open block 0</a></div>
         </div>
         <span class="vf-chip live">live</span>
@@ -146,8 +146,10 @@
         <ul class="vf-ul">
           <li>No outside audit. The SANCTUM chain code is new; an independent review comes before mainnet.</li>
           <li>Senders: the ring of 16 still rests on elliptic curves, so a future quantum computer could point out the real sender. Receivers on quantum addresses and amounts stay sealed. Perigee, the planned upgrade, moves spend proofs to hash-based proofs.</li>
-          <li>The bridge contract is not deployed, and the bridge is closed on this network.</li>
-          <li>Testnet coins have no value.</li>
+          <li class="only-t">The bridge is closed on this network: it opens with Mainnet Beta.</li>
+          <li class="only-t">Testnet coins have no value.</li>
+          <li class="only-b">The bridge has caps and a daily release limit, and one operator key signs releases. The owner can pause it, but the contract has no function that takes locked funds.</li>
+          <li class="only-b">Mainnet Beta is not the final mainnet. Mainnet starts later from a new genesis with Perigee active.</li>
         </ul>
       </article>
     </div>
@@ -189,6 +191,6 @@ cd .. && PEER=&lt;node url&gt; npm start</code></pre>
 
 <footer class="foot"></footer>
 
-<script type="module" src="/js/verify.js?v=3"></script>
+<script type="module" src="/js/verify.js?v=4"></script>
 </body>
 </html>

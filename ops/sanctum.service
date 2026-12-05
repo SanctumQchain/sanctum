@@ -1,5 +1,5 @@
 [Unit]
-Description=SANCTUM testnet node (Node)
+Description=SANCTUM node (testnet, or Mainnet Beta when secrets/node.env says so)
 After=network-online.target
 
 [Service]
@@ -7,13 +7,16 @@ User=sanctum
 WorkingDirectory=/srv/sanctum
 Environment=PORT=9350 PUBLIC=1 TRUST_PROXY=1 MINER_THREADS=1 MINER_DUTY=0.35
 Environment=DATA_DIR=/srv/sanctum/data FAUCET_SEED_FILE=/srv/sanctum/secrets/faucet.seed
+# launch day (tools/launch.mjs) writes NETWORK=beta, DATA_DIR=/srv/sanctum/data-beta, BRIDGE=1 … here; it overrides the
+# lines above. Removing the file and restarting puts the node back on the testnet (its data folder is never touched).
+EnvironmentFile=-/srv/sanctum/secrets/node.env
 ExecStart=/usr/bin/node server.mjs
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/srv/sanctum/data /srv/sanctum/secrets
+ReadWritePaths=/srv/sanctum/data /srv/sanctum/data-beta /srv/sanctum/secrets
 PrivateTmp=true
 MemoryMax=450M
 
