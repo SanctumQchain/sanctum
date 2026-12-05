@@ -186,8 +186,8 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
       <p class="only-t">$SANCQ1 will be the Robinhood Chain token of SANCTUM. It is not launched yet, and it is separate from tSANCQ1, the testnet coin.</p>
       <p class="only-b">$SANCQ1 is the Robinhood Chain token of SANCTUM. On Mainnet Beta it moves as SANCQ1, a sealed coin with 5 decimals, next to USDG.</p>
       <p id="ca-line">Contract address: published at launch.</p>
-      <p>The bridge contract, <code>contracts/src/SanctumBridge.sol</code>, <span class="only-t">is written and tested and not deployed yet. On Mainnet Beta it locks</span><span class="only-b">runs on Robinhood Chain (its address is on <a class="ac" href="/verify">/verify</a> and <a class="ac" href="/bridge">/bridge</a>). It locks</span> $SANCQ1 and USDG on Robinhood Chain, and the node's bridge service pays the same amount out on SANCTUM as a sealed output. Coins go back by sending them to the bridge's SANCTUM address with a sealed memo naming the Robinhood address; after the SANCTUM confirmations the operator releases them, at most once per SANCTUM payment, never above what is locked and within a daily limit per token. The owner can pause the contract, set its limits and name the operator, but has no function that takes locked funds.</p>
-      <div class="callout only-t">The bridge is closed on the testnet. It opens with Mainnet Beta, after the contract is deployed paused and its source is verified.</div>
+      <p>The bridge contract, <code>contracts/src/SanctumBridge.sol</code>, <span class="only-t">is on Robinhood Chain at <a class="ac" href="https://robinhoodchain.blockscout.com/address/0x31b816c95f255b9560a414A7c2b8A1521101867d?tab=contract" target="_blank" rel="noopener">0x31b8…867d</a>, paused until Mainnet Beta, with its source verified. On Mainnet Beta it locks</span><span class="only-b">runs on Robinhood Chain (its address is on <a class="ac" href="/verify">/verify</a> and <a class="ac" href="/bridge">/bridge</a>). It locks</span> $SANCQ1 and USDG on Robinhood Chain, and the node's bridge service pays the same amount out on SANCTUM as a sealed output. Coins go back by sending them to the bridge's SANCTUM address with a sealed memo naming the Robinhood address; after the SANCTUM confirmations the operator releases them, at most once per SANCTUM payment, never above what is locked and within a daily limit per token. The owner can pause the contract, set its limits and name the operator, but has no function that takes locked funds.</p>
+      <div class="callout only-t">The bridge is closed on the testnet: the contract is deployed paused and its source is verified. It opens with Mainnet Beta.</div>
       <div class="callout only-b">The bridge is open within its limits: a cap per token and a daily release limit. A lock below the network fee is not paid out.</div>
     </section>
 
@@ -195,7 +195,8 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
       <h2><small>13 · Current status</small>Where things stand</h2>
       <ul>
         <li class="only-t"><b>On the testnet:</b> sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, faucet, browser and CLI mining, peer sync.</li>
-        <li class="only-t"><b>Next:</b> $SANCQ1 on Robinhood Chain, and the bridge contract deployed paused with its source verified.</li>
+        <li class="only-t"><b>Done:</b> the bridge contract, deployed paused on Robinhood Chain with its source verified.</li>
+        <li class="only-t"><b>Next:</b> $SANCQ1 on Robinhood Chain, then Mainnet Beta with the bridge open.</li>
         <li class="only-b"><b>Done:</b> the public testnet, from 4 December 2026.</li>
         <li class="only-b"><b>Live on Mainnet Beta:</b> $SANCQ1 and USDG through the bridge, sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, browser and CLI mining, peer sync.</li>
         <li><b>Planned:</b> Perigee: hash-based spend proofs and full-chain anonymity, specified and reviewed in public.</li>

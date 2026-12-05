@@ -1,0 +1,10 @@
+{
+ "chainId": 4663,
+ "contract": "0x31b816c95f255b9560a414A7c2b8A1521101867d",
+ "startBlock": 130776947,
+ "owner": "0xA430AEa8dA467DFec9fDDa7c49c4dD102a0cc038",
+ "operator": "0x27512CC3271d48a6EAdB7008511E9338f2f2ce0F",
+ "tokens": [
+  "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+ ]
+}

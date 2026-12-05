@@ -55,7 +55,7 @@ NETWORK=beta PORT=9351 npm start                                                
 
 ## Bridge (Robinhood Chain ⇄ SANCTUM)
 
-Not deployed. `contracts/src/SanctumBridge.sol` will hold what is locked on Robinhood Chain. `lock(token, amount, dest)`
+Deployed on Robinhood Chain at `0x31b816c95f255b9560a414A7c2b8A1521101867d` ([source verified on Blockscout](https://robinhoodchain.blockscout.com/address/0x31b816c95f255b9560a414A7c2b8A1521101867d?tab=contract)), paused until Mainnet Beta. `contracts/src/SanctumBridge.sol` holds what is locked on Robinhood Chain. `lock(token, amount, dest)`
 takes the tokens (`dest` = sha256 of the receiving SANCTUM address); the node's bridge service (`server/bridge.mjs`,
 run with `NETWORK=beta BRIDGE=1`) pays the same amount out of the reserve as a sealed output on SANCTUM. Coins come
 back by sending them to the bridge's SANCTUM address with a sealed memo naming the Robinhood address; after the
