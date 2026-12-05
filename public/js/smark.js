@@ -1,6 +1,6 @@
-// The SANCTUM mark in 3D (logo A: a chrome S with a dotted lattice face) plus the studios it reflects
+// The SANCTUM mark in 3D (a chrome lightning bolt that runs as an S, with a dotted lattice face) plus the studios it reflects
 // and the liquid-metal surface. Shared by the landing page and the local logo renderer (/_render/).
-export const S_PATH = "M44.6 16.6c-3.4-3-7.7-4.4-12.6-4.4-7.9 0-13.6 4.3-13.6 10.6 0 6.6 5 8.9 11.6 10.4l3.3.8c3.7.9 5.1 1.8 5.1 3.6 0 2.1-2.2 3.4-5.6 3.4-3.9 0-7-1.5-9.4-4.3l-6.4 6.2c3.5 4 9 6 15.6 6 8.6 0 14.6-4.4 14.6-11.3 0-6.3-4.3-9.1-11.6-10.7l-3.5-.8c-3.4-.8-4.8-1.6-4.8-3.3 0-1.8 1.8-3 4.7-3 3 0 5.6 1.1 7.9 3.2l4.7-6.4Z";
+export const S_PATH = "M47.17 12 L25.1 12 L16.14 30.62 L32.69 30.62 L16.83 52 L47.86 28.55 L31.31 28.55 L37.52 18.9 L43.03 18.9 Z";
 
 export function kit(THREE) {
   const { SVGLoader, toCreasedNormals } = THREE;

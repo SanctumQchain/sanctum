@@ -182,7 +182,7 @@ footer.foot .f-bot { display: flex; justify-content: space-between; gap: 12px 30
 }
 @media (prefers-reduced-motion: reduce) { .badge .spin { animation: none; } .rv { opacity: 1; transform: none; transition: none; } }
 
-/* NVIDIA-green primary buttons */
+/* chrome primary buttons */
 .pbtn.go, .btn.solid, .btn.acc { background: #bebfc3; color: #0c0d0f; border-color: #bebfc3; box-shadow: 0 12px 34px -10px rgba(190, 191, 195, .85), inset 0 -7px 12px -7px rgba(245, 246, 250, .95), inset 0 1px 0 rgba(255, 255, 255, .35); }
 .pbtn.go:hover, .btn.solid:hover, .btn.acc:hover { background: #d8d9dd; border-color: #d8d9dd; }
 .ann b { background: #bebfc3; color: #0c0d0f; }

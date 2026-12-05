@@ -143,7 +143,7 @@ function shield(canvas, pillEl) {
       if (inside(d.x, d.y)) { hit(d.x, d.y, d.vx, d.vy); drops.splice(i, 1); continue; }
       if (d.y > base + 60 || d.y > H) { drops.splice(i, 1); continue; }
       const sp = Math.hypot(d.vx, d.vy), tx = d.x - (d.vx / sp) * d.len, ty = d.y - (d.vy / sp) * d.len;
-      const gr = ctx.createLinearGradient(tx, ty, d.x, d.y), c = d.teal ? "95,232,194" : "236,244,226";
+      const gr = ctx.createLinearGradient(tx, ty, d.x, d.y), c = d.teal ? "206,214,230" : "238,240,245";
       gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(1, `rgba(${c},.9)`);
       ctx.strokeStyle = gr; ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(d.x, d.y); ctx.stroke();
@@ -486,7 +486,7 @@ onChain((ev) => {
 
 // ---------- 3D: chrome S over liquid metal (hero) and the S over a pedestal in the bright chamber ----------
 function fallback(canvas, cls) { const d = document.createElement("div"); d.className = cls; d.innerHTML = MARK(512); canvas.replaceWith(d); }
-Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, { kit }]) => {
+Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, { kit, S_PATH }]) => {
   const probe = document.createElement("canvas");
   if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("no webgl");
   const K = kit(THREE);
@@ -624,7 +624,7 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
   const s2 = K.mark();
   s2.scale.setScalar(0.66);
   world.add(s2);
-  // glass: bright core, a dark refraction band, a green-to-teal rim and one hard highlight
+  // glass: bright core, a dark refraction band, a silver rim and one hard highlight
   const glass = (a = 1) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uA: { value: a }, uCore: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
@@ -661,7 +661,7 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
     else if (kind === "eye") { g.beginPath(); g.moveTo(-62, 0); g.quadraticCurveTo(0, -56, 62, 0); g.quadraticCurveTo(0, 56, -62, 0); g.stroke(); dot(0, 0, 16); g.beginPath(); g.moveTo(-48, -48); g.lineTo(48, 48); g.stroke(); }
     else if (kind === "lattice") { g.lineWidth = 6; g.beginPath(); for (let i = -1; i <= 1; i++) { g.moveTo(-42, i * 42); g.lineTo(42, i * 42); g.moveTo(i * 42, -42); g.lineTo(i * 42, 42); } g.moveTo(-42, -42); g.lineTo(42, 42); g.moveTo(0, -42); g.lineTo(42, 0); g.moveTo(-42, 0); g.lineTo(0, 42); g.stroke(); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) dot(i * 42, j * 42, 10); }
     else if (kind === "hash") { g.beginPath(); g.moveTo(-16, -58); g.lineTo(-30, 58); g.moveTo(28, -58); g.lineTo(14, 58); g.moveTo(-54, -20); g.lineTo(58, -20); g.moveTo(-60, 22); g.lineTo(52, 22); g.stroke(); }
-    else { g.beginPath(); g.arc(0, 0, 60, 0, Math.PI * 2); g.stroke(); g.font = "700 82px Outfit, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("S", 0, 6); }
+    else { g.beginPath(); g.arc(0, 0, 60, 0, Math.PI * 2); g.stroke(); g.scale(2.15, 2.15); g.translate(-32, -32); g.fill(new Path2D(S_PATH)); }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;

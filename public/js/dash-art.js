@@ -1,4 +1,4 @@
-// Drawn assets for the SANCTUM dashboard: the glyph set (chrome + lime, cut from the S mark's palette), the generated
+// Drawn assets for the SANCTUM dashboard: the glyph set (chrome, cut from the mark's palette), the generated
 // avatars and covers (a lattice seeded by the wallet, so every wallet has its own look before any photo is added).
 
 // gradients the glyphs paint with; injected once per page

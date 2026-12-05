@@ -119,7 +119,7 @@ body.dock header.top .logo span { opacity: var(--dt, 0); transform: translateX(c
 .vx-cap::before { content: ""; position: absolute; top: 14%; bottom: 14%; width: 2px; border-radius: 2px; background: linear-gradient(180deg, transparent, var(--hi), transparent); opacity: .45; transition: opacity .4s, box-shadow .4s; }
 .vx-cap.l::before { right: -3px; }
 .vx-cap.r::before { left: -3px; }
-.vx-cap.l::after { content: ""; position: absolute; inset: 0; margin: auto; width: 46%; aspect-ratio: 1; background: url(/img/mark.webp?v=8) center / contain no-repeat; filter: grayscale(1) brightness(.35) contrast(1.4); mix-blend-mode: multiply; }
+.vx-cap.l::after { content: ""; position: absolute; inset: 0; margin: auto; width: 46%; aspect-ratio: 1; background: url(/img/mark.webp?v=9) center / contain no-repeat; filter: grayscale(1) brightness(.35) contrast(1.4); mix-blend-mode: multiply; }
 .vx.hit .vx-win, .vx.ok .vx-win { border-color: rgba(245, 246, 250, .85); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 0 44px -6px rgba(190, 191, 195, .85), inset 0 0 22px rgba(190, 191, 195, .22); }
 .vx.hit .vx-drum b, .vx.ok .vx-drum b { color: #f5f6fa; text-shadow: 0 0 14px rgba(245, 246, 250, .75); }
 .vx.hit .vx-cap::before, .vx.ok .vx-cap::before { opacity: 1; box-shadow: 0 0 12px var(--hi); }

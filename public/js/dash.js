@@ -8,7 +8,7 @@ import { qrcode } from "/vendor/qr.js";
 const root = $("#root");
 document.body.insertAdjacentHTML("afterbegin", DEFS);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const LOGO = `<img class="mk-img" src="/img/mark.webp?v=8" width="28" height="28" alt="" draggable="false"><span>sanctum</span>`;
+const LOGO = `<img class="mk-img" src="/img/mark.webp?v=9" width="28" height="28" alt="" draggable="false"><span>sanctum</span>`;
 let net = null; // last /api/status
 let A = 0; // asset on screen
 // Mainnet Beta (no faucet, SANC + USDG through the bridge) or the testnet (tSANC from the faucet)
@@ -38,9 +38,9 @@ let stop3d = null;
 async function mount3d(kind, canvas) {
   stop3d?.(); stop3d = null;
   if (!canvas) return;
-  const fallback = () => { if (canvas.isConnected) canvas.replaceWith(Object.assign(document.createElement("div"), { className: `smark ${kind}-fb`, innerHTML: `<img src="/img/mark-512.webp?v=8" alt="" draggable="false">` })); };
+  const fallback = () => { if (canvas.isConnected) canvas.replaceWith(Object.assign(document.createElement("div"), { className: `smark ${kind}-fb`, innerHTML: `<img src="/img/mark-512.webp?v=9" alt="" draggable="false">` })); };
   try {
-    const m = await import("/js/app3d.js?v=1");
+    const m = await import("/js/app3d.js?v=3");
     if (!canvas.isConnected) return;
     if (!m.ok) return fallback();
     stop3d = kind === "gate" ? m.gateScene(canvas) : m.vaultScene(canvas);

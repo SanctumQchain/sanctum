@@ -92,9 +92,9 @@ export function gateScene(canvas) {
     sea.u.uTime.value = t;
     const k = 1 - Math.exp(-(dt || 0.016) / 0.5);
     lx += (mouse.x - lx) * k; ly += (mouse.y - ly) * k;
-    const s = small() ? 0.36 : 0.44;
+    const s = small() ? 0.32 : 0.42;
     m.scale.setScalar(s);
-    m.position.set(0, (small() ? 3.5 : 3.25) + Math.sin(t * 0.8) * 0.1, -8);
+    m.position.set(0, (small() ? 3.75 : 3.3) + Math.sin(t * 0.8) * 0.1, -8);
     m.rotation.set(0.08 + ly * 0.25, Math.sin(t * 0.35) * 0.35 + lx * 0.6, 0);
   });
   return () => { removeEventListener("pointermove", onMove); stop(); };
@@ -107,8 +107,8 @@ export function vaultScene(canvas) {
   const m = K.mark();
   st.scene.add(m);
   return run(st, (t) => {
-    m.scale.setScalar(1.18);
-    m.position.y = Math.sin(t * 0.9) * 0.12;
+    m.scale.setScalar(1.0);
+    m.position.y = 0.3 + Math.sin(t * 0.9) * 0.12;
     m.rotation.set(0.1 + Math.sin(t * 0.5) * 0.05, -0.38 + Math.sin(t * 0.32) * 0.55, 0);
   });
 }
