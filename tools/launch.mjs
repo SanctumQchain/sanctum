@@ -136,7 +136,11 @@ async function launch(caArg) {
     try {
       const v = await fetch(`https://robinhoodchain.blockscout.com/api/v2/smart-contracts/${cfg.contract}`, { signal: AbortSignal.timeout(8000) }).then((r) => r.json());
       (v?.is_verified ? ok : warn)(v?.is_verified ? "bridge source verified on Blockscout" : "bridge source not verified on Blockscout yet (the docs say it is: verify it before announcing)");
-    } catch { warn("could not ask Blockscout whether the bridge source is verified"); }
+    } catch {
+      // Blockscout's API sits behind Cloudflare for scripts; Sourcify answers the same question
+      const sc = await fetch(`https://sourcify.dev/server/v2/contract/4663/${cfg.contract}`, { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null);
+      (sc?.match ? ok : warn)(sc?.match ? `bridge source verified (Sourcify: ${sc.match})` : "could not confirm the bridge source is verified (node tools/verify-source.mjs)");
+    }
   }
   const fund = opt("fund");
   console.log(`  plan: USDG reserve ${opt("usdg-reserve", "10000000")} · split ${opt("split", "128")} · ${fund ? `mining fund ${fund} SANCQ1 over ${opt("fund-days", "730")} days` : "no mining fund (blocks pay their fees)"}`);
