@@ -2,9 +2,9 @@
 // the start (genesis time, the mining fund), all in one file every node loads.
 //   dev:    node tools/genesis.mjs beta --to faucet --sanc 1000000 --usdg 1000000 --split 64
 //   launch: node tools/genesis.mjs beta --to bridge --sanc-from 0xCA… --usdg 10000000 --split 128 [--fund 10000000 --fund-days 730]
-// --sanc-from reads $SANC's total supply on Robinhood Chain: the SANC reserve is that supply (less the mining fund),
-// so the SANCTUM chain can never hold more SANC than exists on Robinhood Chain. --fund is SANC for miners, paid a fixed
-// amount per block for --fund-days; it must be backed by the same amount of $SANC locked on the bridge with the
+// --sanc-from reads $SANCQ1's total supply on Robinhood Chain: the SANCQ1 reserve is that supply (less the mining fund),
+// so the SANCTUM chain can never hold more SANCQ1 than exists on Robinhood Chain. --fund is SANCQ1 for miners, paid a fixed
+// amount per block for --fund-days; it must be backed by the same amount of $SANCQ1 locked on the bridge with the
 // mining-fund destination (server/bridge.mjs MINING_FUND_DEST) before the network starts.
 // --to faucet uses the node's faucet seed; bridge uses BRIDGE_SEED_FILE or ~/.config/sanctum/bridge.seed (created when
 // missing). Reserve amounts are public (mask 1), like any coinbase. Splitting gives rings same-asset decoys from block 1.
@@ -38,7 +38,7 @@ const addr = decodeAddress(to);
 const split = Number(arg("split", 64));
 if (!Number.isInteger(split) || split < 16 || split > 2048) throw new Error("--split between 16 and 2048 (rings need 16 same-asset decoys)");
 
-// SANC amount: --sanc N, or --sanc-from <CA> (its whole supply on Robinhood Chain)
+// SANCQ1 amount: --sanc N, or --sanc-from <CA> (its whole supply on Robinhood Chain)
 const amounts = new Map();
 let supplySource = null;
 if (arg("sanc-from")) {
@@ -57,7 +57,7 @@ for (const a of PARAMS.assets) {
   if (raw && raw !== "0") { if (amounts.has(a.id)) throw new Error(`give --${a.ticker.toLowerCase()} or --sanc-from, not both`); amounts.set(a.id, parseAsset(raw, a.id)); }
 }
 
-// mining fund: perBlock × blocks, taken out of the SANC reserve
+// mining fund: perBlock × blocks, taken out of the SANCQ1 reserve
 let mining = null;
 if (arg("fund") && arg("fund") !== "0") {
   const days = Number(arg("fund-days", 730));
@@ -66,7 +66,7 @@ if (arg("fund") && arg("fund") !== "0") {
   if (perBlock < 1n) throw new Error("mining fund too small for that many days");
   mining = { perBlock, blocks };
   const total = perBlock * BigInt(blocks);
-  if (!amounts.has(0) || amounts.get(0) <= total) throw new Error("the mining fund must be smaller than the SANC amount");
+  if (!amounts.has(0) || amounts.get(0) <= total) throw new Error("the mining fund must be smaller than the SANCQ1 amount");
   amounts.set(0, amounts.get(0) - total);
 }
 
@@ -92,7 +92,7 @@ const day = new Date(genesisTime * 1000).toISOString().slice(0, 16).replace("T",
 const words = [
   `SANCTUM ${PARAMS.network} genesis`, `${day} UTC`,
   `reserve ${reserves.map((r) => `${r.display} ${r.ticker}`).join(" + ")}`,
-  mining ? `mining fund ${fmtAsset(mining.perBlock * BigInt(mining.blocks), 0)} SANC, ${fmtAsset(mining.perBlock, 0)} per block for ${mining.blocks} blocks` : "no mining fund, blocks pay their fees",
+  mining ? `mining fund ${fmtAsset(mining.perBlock * BigInt(mining.blocks), 0)} SANCQ1, ${fmtAsset(mining.perBlock, 0)} per block for ${mining.blocks} blocks` : "no mining fund, blocks pay their fees",
   "receivers and amounts sealed with ML-KEM-768",
 ];
 const params = { genesisTime, genesisNote: words.join(" / "), mining: mining ? { perBlock: mining.perBlock.toString(), blocks: mining.blocks } : null };

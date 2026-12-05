@@ -11,7 +11,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const LOGO = `<img class="mk-img" src="/img/mark.webp?v=9" width="28" height="28" alt="" draggable="false"><span>sanctum</span>`;
 let net = null; // last /api/status
 let A = 0; // asset on screen
-// Mainnet Beta (no faucet, SANC + USDG through the bridge) or the testnet (tSANC from the faucet)
+// Mainnet Beta (no faucet, SANCQ1 + USDG through the bridge) or the testnet (tSANCQ1 from the faucet)
 const NET0 = await netInfo();
 const BETA = NET0.beta && !NET0.faucetOn;
 
@@ -510,7 +510,7 @@ RENDER.overview = (v, refresh) => {
   $("#spark").innerHTML = sparkSvg(balanceLine(A));
   if (first != null && $("#ovsince")) $("#ovsince").textContent = `Since block ${num(first)}`;
   const rows = rowsFor().slice(0, 6);
-  $("#ovtx").innerHTML = rows.length ? rows.map(rowHtml).join("") : `<div class="empty2">${GL.faucet}<p>${BETA ? `Nothing yet. Bring SANC or USDG over the <a class="ac" href="#/faucet">bridge</a>, or share your address.` : `Nothing yet. Take free test coins from the <a class="ac" href="#/faucet">faucet</a> and send your first sealed payment.`}</p></div>`;
+  $("#ovtx").innerHTML = rows.length ? rows.map(rowHtml).join("") : `<div class="empty2">${GL.faucet}<p>${BETA ? `Nothing yet. Bring SANCQ1 or USDG over the <a class="ac" href="#/faucet">bridge</a>, or share your address.` : `Nothing yet. Take free test coins from the <a class="ac" href="#/faucet">faucet</a> and send your first sealed payment.`}</p></div>`;
   paintOvNet();
   const checks = LINKED ? [
     [true, `Opens with ${LINKED.name}`, short(LINKED.account, 6, 4)],
@@ -600,7 +600,7 @@ RENDER.receive = (v) => {
         </div></div>
       <div class="addrbox2" id="addrtxt">${esc(addr)}</div>`, "rxc")}
     <div class="col">
-      ${card("Received lately", got.length ? `<div class="txs">${got.map(rowHtml).join("")}</div>` : `<div class="empty2">${GL.receive}<p>No payments yet. Share the address, or take tSANC from the <a class="ac" href="#/faucet">faucet</a>.</p></div>`)}
+      ${card("Received lately", got.length ? `<div class="txs">${got.map(rowHtml).join("")}</div>` : `<div class="empty2">${GL.receive}<p>No payments yet. Share the address, or take tSANCQ1 from the <a class="ac" href="#/faucet">faucet</a>.</p></div>`)}
       ${card("Good to know", `<ul class="tips"><li>Each payment lands on a fresh one-time key. Nobody can list what this address received.</li><li>New coins spend after ${L.PARAMS.maturity} confirmations, about ${Math.round((L.PARAMS.maturity * (L.PARAMS.targetBlockTime || 30)) / 60)} minutes.</li><li>Both addresses belong to the same 24 words.</li></ul>`)}
     </div>
   </div>`;
@@ -662,7 +662,7 @@ async function renderBridge(v) {
   v.innerHTML = `<div class="grid two">
     ${card("Bridge", `<div class="fz">
       <div class="fz-art">${GL.faucet}<span class="fz-glow"></span></div>
-      <p class="body">Lock $SANC or USDG on Robinhood Chain and receive the same amount here as sealed SANC or USDG, less the SANCTUM network fee. Send it back to the bridge and it is released on Robinhood Chain, 1:1.</p>
+      <p class="body">Lock $SANCQ1 or USDG on Robinhood Chain and receive the same amount here as sealed SANCQ1 or USDG, less the SANCTUM network fee. Send it back to the bridge and it is released on Robinhood Chain, 1:1.</p>
       <a class="btn solid big" href="/bridge">Open the bridge</a>
       <p class="note">${esc(state)}</p>
     </div>`, "fzc")}
@@ -686,7 +686,7 @@ RENDER.faucet = (v) => {
     </div>`, "fzc")}
     <div class="col">
       ${card("Reserve", `<div class="n-grid one"><div><span>Faucet balance</span><b>${amt(net?.faucet?.unlocked || 0, 0, 0)} ${esc(tk(0))}</b></div><div><span>Still maturing</span><b>${amt(net?.faucet?.locked || 0, 0, 0)} ${esc(tk(0))}</b></div><div><span>Limit</span><b>1 per address / 12 h</b></div></div>`)}
-      ${card("What tSANC is", `<ul class="tips"><li>Test coins on the SANCTUM testnet. They have no value and never become $SANC.</li><li>Use them to try sealed transfers, contacts and the explorer's in-browser verification.</li><li>Coins from the faucet spend after ${L.PARAMS.maturity} confirmations.</li></ul>`)}
+      ${card("What tSANCQ1 is", `<ul class="tips"><li>Test coins on the SANCTUM testnet. They have no value and never become $SANCQ1.</li><li>Use them to try sealed transfers, contacts and the explorer's in-browser verification.</li><li>Coins from the faucet spend after ${L.PARAMS.maturity} confirmations.</li></ul>`)}
     </div>
   </div>`;
   $("#drip").onclick = async () => {

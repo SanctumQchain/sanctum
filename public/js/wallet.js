@@ -42,7 +42,7 @@ let W = null; // { classic, quantum, tag, cache:{ scanned, outs:[] , sent:[] } }
 let FAUCET = true; // false on a network without a faucet (Mainnet Beta): the tab becomes the bridge
 let chain = { tip: 0, spent: new Map(), pend: new Set(), eligible: 0 };
 let syncing = false;
-// assets: one on the testnet (tSANC); SANC and USDG on the beta network. A = the asset on screen.
+// assets: one on the testnet (tSANCQ1); SANCQ1 and USDG on the beta network. A = the asset on screen.
 let A = 0;
 const multi = () => !!L.PARAMS.multiAsset;
 const tk = (a = A) => L.asset(a).ticker;
@@ -165,13 +165,13 @@ function dashboard() {
       <div class="tabpane" data-p="send">
         <div class="field"><label>To address</label><textarea class="input" id="to" rows="3" spellcheck="false" placeholder="sancq1… or sanc1…"></textarea></div>
         <div class="field"><label id="amtlbl">Amount (${esc(tk())})</label><div style="display:flex"><input class="input" id="amt" inputmode="decimal" placeholder="0.00" style="border-right:0"><button class="btn" id="max" type="button">Max</button></div></div>
-        <p class="note" id="sendmsg">${multi() ? "Inputs are signed inside rings of 16 outputs of the same asset. The fee is paid in the asset you send." : "Inputs are signed inside rings of 16. The fee is 0.0001 tSANC per started kilobyte."}</p>
+        <p class="note" id="sendmsg">${multi() ? "Inputs are signed inside rings of 16 outputs of the same asset. The fee is paid in the asset you send." : "Inputs are signed inside rings of 16. The fee is 0.0001 tSANCQ1 per started kilobyte."}</p>
         <div><button class="btn acc" id="send">Sign and send</button></div>
       </div>
       <div class="tabpane" data-p="faucet" id="faucet">${!FAUCET ? `
-        <p class="body">This network runs no faucet. SANC and USDG arrive here through the bridge from Robinhood Chain, 1:1, less the SANCTUM network fee. The bridge opens with the wallet you use on Robinhood Chain; to receive into this wallet instead, send from there to this address.</p>
+        <p class="body">This network runs no faucet. SANCQ1 and USDG arrive here through the bridge from Robinhood Chain, 1:1, less the SANCTUM network fee. The bridge opens with the wallet you use on Robinhood Chain; to receive into this wallet instead, send from there to this address.</p>
         <div><a class="btn solid" href="/bridge">Open the bridge</a></div>` : `
-        <p class="body">${multi() ? "The faucet pays test coins of each asset to your quantum address. They have no value. One request per asset and address every 12 hours." : "The faucet pays testnet coins to your quantum address from the node's own mined rewards. tSANC has no value. One request per address every 12 hours."}</p>
+        <p class="body">${multi() ? "The faucet pays test coins of each asset to your quantum address. They have no value. One request per asset and address every 12 hours." : "The faucet pays testnet coins to your quantum address from the node's own mined rewards. tSANCQ1 has no value. One request per address every 12 hours."}</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">${L.PARAMS.assets.map((a, i) => `<button class="btn ${i ? "" : "solid"}"${i ? "" : ' id="drip"'} data-drip="${a.id}">Request ${esc(multi() ? "test " + a.ticker : a.ticker)}</button>`).join("")}</div>
         <p class="note" id="dripmsg"></p>`}
       </div>
@@ -281,7 +281,7 @@ function render() {
     ...W.cache.outs.map((o) => ({ h: o.h, html: `<span class="tag ${o.q ? "q" : ""}">${o.cb ? (o.h === 0 ? "reserve" : "reward") : "received"}</span><span>${o.q ? "ML-KEM capsule" : "classic"} · block <a class="ac" href="/block/${o.h}">${num(o.h)}</a>${chain.spent.has(o.ki) ? ` · <span class="dim2">spent at ${num(chain.spent.get(o.ki))}</span>` : ""}</span><span class="amt">+${amt(o.v, o.a ?? 0)}${multi() ? ` <small>${esc(tk(o.a ?? 0))}</small>` : ""}</span>` })),
     ...(W.cache.sent || []).map((s) => ({ h: 1e12 + s.t, html: `<span class="tag">sent</span><span>to ${esc(short(s.to, 12, 6))} · <a class="ac" href="/tx/${s.id}">${short(s.id, 8, 4)}</a> · ${ago(s.t)}</span><span class="amt out">−${amt(s.v, s.a ?? 0)}${multi() ? ` <small>${esc(tk(s.a ?? 0))}</small>` : ""}</span>` })),
   ].sort((a, b) => b.h - a.h);
-  $("#hist").innerHTML = rows.length ? rows.map((r) => `<div class="h">${r.html}</div>`).join("") : `<p class="empty">${FAUCET ? "Nothing yet. Take tSANC from the faucet or mine to this wallet." : "Nothing yet. Bring SANCTUM or USDG over the bridge, or share your address."}</p>`;
+  $("#hist").innerHTML = rows.length ? rows.map((r) => `<div class="h">${r.html}</div>`).join("") : `<p class="empty">${FAUCET ? "Nothing yet. Take tSANCQ1 from the faucet or mine to this wallet." : "Nothing yet. Bring SANCTUM or USDG over the bridge, or share your address."}</p>`;
 }
 
 // ---------- actions ----------

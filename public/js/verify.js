@@ -1,4 +1,4 @@
-// SANCTUM verify page (shared header and footer come from common.js): live numbers from the node every 20 seconds, the links and the $SANC
+// SANCTUM verify page (shared header and footer come from common.js): live numbers from the node every 20 seconds, the links and the $SANCQ1
 // contract once config/site.json names them, and copy buttons.
 import { $, $$, api, esc, num, copy } from "/js/common.js";
 
@@ -67,11 +67,11 @@ read();
 setInterval(read, 20000);
 setInterval(tick, 1000);
 
-// ---------- the $SANC contract, once it is set ----------
+// ---------- the $SANCQ1 contract, once it is set ----------
 if (S.ca && /^0x[0-9a-fA-F]{40}$/.test(S.ca)) {
   const short = `${S.ca.slice(0, 6)}…${S.ca.slice(-4)}`;
   set("#lv-token", short, "ok");
-  set("#lv-token-sub", "The official $SANC contract on Robinhood Chain. Tap to open it on Blockscout.");
+  set("#lv-token-sub", "The official $SANCQ1 contract on Robinhood Chain. Tap to open it on Blockscout.");
   set("#lv-token-go", "Open on Blockscout");
   const a = $("#lv-token-link"); a.href = `${EXPLORER}/token/${S.ca}`;
   $("#pv-ca").innerHTML = `The official contract is <button class="vf-addr" data-copy="${esc(S.ca)}" title="Copy the address">${esc(S.ca)}</button>. Any other address is fake.`;

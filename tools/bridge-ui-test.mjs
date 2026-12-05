@@ -1,5 +1,5 @@
 // The Bridge page in a real browser, no real money: anvil (Robinhood-like, chain id 4663) with the bridge contract
-// and mock USDG/SANC, a fresh beta node with BRIDGE=1, and an injected EIP-1193 wallet backed by an anvil key.
+// and mock USDG/SANCQ1, a fresh beta node with BRIDGE=1, and an injected EIP-1193 wallet backed by an anvil key.
 //   (cd contracts && forge build) && node tools/bridge-ui-test.mjs [shotsDir]
 // Flow: connect (double signature check) → bridge 150 USDG in → it arrives on SANCTUM → bridge 40 USDG back out →
 // released on the EVM side.
@@ -46,7 +46,7 @@ try {
   const userSigner = new ethers.NonceManager(userW);
   const mock = artifact("SanctumBridge.t.sol", "MockToken"), br = artifact("SanctumBridge.sol", "SanctumBridge");
   const deploy = async (a, ...args) => { const c = await new ethers.ContractFactory(a.abi, a.bytecode.object, owner).deploy(...args); await c.waitForDeployment(); return c; };
-  const usdg = await deploy(mock, "USDG", 6, 0), stoken = await deploy(mock, "SANC", 18, 0), bridge = await deploy(br, operator.address);
+  const usdg = await deploy(mock, "USDG", 6, 0), stoken = await deploy(mock, "SANCQ1", 18, 0), bridge = await deploy(br, operator.address);
   await (await bridge.setToken(await usdg.getAddress(), true, 1, 1, 1_000_000n * 10n ** 6n, 100_000n * 10n ** 6n)).wait();
   await (await bridge.setToken(await stoken.getAddress(), true, 0, 10n ** 10n, 10n ** 27n, 10n ** 25n)).wait();
   await (await usdg.mint(userW.address, 1_000n * 10n ** 6n)).wait();

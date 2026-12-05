@@ -30,7 +30,7 @@ await page.click("#go");
 await page.waitForSelector("#qaddr", { timeout: 20000 });
 await page.waitForFunction(() => /in sync/.test(document.querySelector("#syncmsg")?.textContent || ""), { timeout: 90000 });
 const tickers = await page.$$eval(".assetpick button", (bs) => bs.map((b) => b.textContent));
-ok(tickers.join(",") === "SANC,USDG", "asset picker: " + tickers.join(" / "));
+ok(tickers.join(",") === "SANCQ1,USDG", "asset picker: " + tickers.join(" / "));
 
 await page.click('.tabs button[data-t="faucet"]');
 for (const a of [1, 0]) {

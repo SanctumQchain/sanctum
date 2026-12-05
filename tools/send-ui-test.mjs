@@ -1,6 +1,6 @@
 // Browser send, end to end, on a LOCAL node: restores the node's own faucet wallet in the browser (it always has
 // mature funds) and sends from the Send tab. Guards the worker round-trip that once left every send hanging.
-//   node tools/send-ui-test.mjs                  (testnet :9350, tSANC)
+//   node tools/send-ui-test.mjs                  (testnet :9350, tSANCQ1)
 //   BASE=http://127.0.0.1:9351 ASSET=1 node tools/send-ui-test.mjs   (beta, USDG)
 import puppeteer from "puppeteer-core";
 import { readdirSync, readFileSync } from "node:fs";

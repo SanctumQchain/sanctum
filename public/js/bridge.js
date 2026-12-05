@@ -53,7 +53,7 @@ async function boot() {
   catch {
     $("#netinfo").textContent = S.st ? S.st.network : "";
     app.innerHTML = `<div class="gate">${tick}<span class="cap">Not open on this network yet</span><h2 class="h-m">The bridge opens with SANCTUM Mainnet Beta.</h2>
-      <p class="body">Until then the testnet runs on its own: take tSANC from the faucet, send private transfers and mine from the browser.</p>
+      <p class="body">Until then the testnet runs on its own: take tSANCQ1 from the faucet, send private transfers and mine from the browser.</p>
       <div class="btns"><a class="btn solid" href="/wallet">Open the wallet</a><a class="btn" href="/docs">Read the docs</a></div></div>`;
     return;
   }

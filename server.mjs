@@ -29,7 +29,7 @@ const PUBLIC = process.env.PUBLIC === "1";
 const PEER = process.env.PEER || "";
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
-// NETWORK=testnet (default, the public testnet) | beta (SANC + USDG). Each network keeps its own data folder.
+// NETWORK=testnet (default, the public testnet) | beta (SANCQ1 + USDG). Each network keeps its own data folder.
 useNetwork(process.env.NETWORK || "testnet");
 const genesisFile = process.env.GENESIS_FILE || join(HERE, "config", `genesis-${PARAMS.profile}.json`);
 const genesisJson = PARAMS.multiAsset && existsSync(genesisFile) ? JSON.parse(readFileSync(genesisFile, "utf8")) : null;

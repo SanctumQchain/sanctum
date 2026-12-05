@@ -1,8 +1,8 @@
 // Deploy SanctumBridge to Robinhood Chain and map its tokens. Dry run by default: prints the plan, balances and cost.
 //   node tools/deploy-bridge.mjs                         plan only (creates the deployer/operator keys if missing)
 //   node tools/deploy-bridge.mjs --go                    deploy + map USDG
-//   node tools/deploy-bridge.mjs --go --sanc 0xCA…      … and map $SANC too
-//   node tools/deploy-bridge.mjs --map-sanc 0xCA… [--go]          the deployed bridge: map $SANC (simulates without --go).
+//   node tools/deploy-bridge.mjs --go --sanc 0xCA…      … and map $SANCQ1 too
+//   node tools/deploy-bridge.mjs --map-sanc 0xCA… [--go]          the deployed bridge: map $SANCQ1 (simulates without --go).
 //                                                                  The mapping (asset 0, unit) can never change afterwards.
 //   node tools/deploy-bridge.mjs --paused false|true [--go]        open or pause the bridge
 //   --rpc <url> --config <file>: a fork rehearsal, without touching config/bridge-4663.json
@@ -22,7 +22,7 @@ const flag = (k) => args.includes(`--${k}`);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const RPC = opt("rpc", "https://robinhood-rpc.publicnode.com");
 const USDG = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
-// launch limits (raise later with setToken): USDG cap and daily release limit, $SANC cap = 1 billion
+// launch limits (raise later with setToken): USDG cap and daily release limit, $SANCQ1 cap = 1 billion
 const LIMITS = {
   usdg: { cap: BigInt(opt("usdg-cap", "50000")) * 10n ** 6n, daily: BigInt(opt("usdg-daily", "10000")) * 10n ** 6n },
   sanctum: { cap: BigInt(opt("sanc-cap", "1000000000")) * 10n ** 18n, daily: BigInt(opt("sanctum-daily", "50000000")) * 10n ** 18n },
@@ -49,19 +49,19 @@ const need = (estDeploy + 2n * 130_000n) * gasPrice;
 console.log(`chain ${net.chainId} · gas price ${ethers.formatUnits(gasPrice, "gwei")} gwei`);
 console.log(`deployer (owner)  ${deployer.address}  balance ${ethers.formatEther(bal)} ETH  · needs ≈ ${ethers.formatEther(need)} ETH (+ margin)`);
 console.log(`operator          ${operator.address}  balance ${ethers.formatEther(opBal)} ETH  · each release ≈ ${ethers.formatEther(95_000n * gasPrice)} ETH`);
-console.log(`limits: USDG cap ${ethers.formatUnits(LIMITS.usdg.cap, 6)} / day ${ethers.formatUnits(LIMITS.usdg.daily, 6)} · SANC cap ${ethers.formatUnits(LIMITS.sanc.cap, 18)} / day ${ethers.formatUnits(LIMITS.sanc.daily, 18)}`);
+console.log(`limits: USDG cap ${ethers.formatUnits(LIMITS.usdg.cap, 6)} / day ${ethers.formatUnits(LIMITS.usdg.daily, 6)} · SANCQ1 cap ${ethers.formatUnits(LIMITS.sanc.cap, 18)} / day ${ethers.formatUnits(LIMITS.sanc.daily, 18)}`);
 
 const sancCa = opt("sanc") || opt("map-sanc");
 const SANC_DEC = asset(0).decimals;
 async function mapSanc(bridge, { simulate = false } = {}) {
   const t = new ethers.Contract(sancCa, ["function decimals() view returns (uint8)", "function symbol() view returns (string)", "function totalSupply() view returns (uint256)"], provider);
   const [dec, sym, supply] = [Number(await t.decimals()), await t.symbol(), await t.totalSupply()];
-  if (dec < SANC_DEC) throw new Error(`$SANC has ${dec} decimals, the SANCTUM chain uses ${SANC_DEC}`);
+  if (dec < SANC_DEC) throw new Error(`$SANCQ1 has ${dec} decimals, the SANCTUM chain uses ${SANC_DEC}`);
   const unit = 10n ** BigInt(dec - SANC_DEC);
   const cap = opt("sanc-cap") ? LIMITS.sanc.cap : supply; // default: the whole supply may be bridged
   const have = await bridge.tokenInfo(sancCa);
   if (have.unit !== 0n && (have.unit !== unit || Number(have.asset) !== 0)) throw new Error(`already mapped to asset ${have.asset} unit ${have.unit}`);
-  console.log(`${sym} ${sancCa}: ${dec} decimals, supply ${ethers.formatUnits(supply, dec)} → SANC, asset 0 (${SANC_DEC} decimals), unit ${unit}`);
+  console.log(`${sym} ${sancCa}: ${dec} decimals, supply ${ethers.formatUnits(supply, dec)} → SANCQ1, asset 0 (${SANC_DEC} decimals), unit ${unit}`);
   console.log(`  cap ${ethers.formatUnits(cap, dec)} · daily release limit ${ethers.formatUnits(LIMITS.sanc.daily, dec)}`);
   if (simulate) { await bridge.setToken.staticCall(sancCa, true, 0, unit, cap, LIMITS.sanc.daily); console.log("  setToken simulates fine (from the owner key). Run again with --go."); return; }
   const rc = await (await bridge.setToken(sancCa, true, 0, unit, cap, LIMITS.sanc.daily)).wait();

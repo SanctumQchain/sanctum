@@ -1,7 +1,7 @@
 // Bridge end to end, no real money: a local Robinhood-like chain (anvil) with the bridge contract and two mock
-// tokens (USDG 6 decimals, SANC 18 decimals), and a fresh beta SANCTUM node running the bridge service.
+// tokens (USDG 6 decimals, SANCQ1 18 decimals), and a fresh beta SANCTUM node running the bridge service.
 //   (cd contracts && forge build) && node tools/bridge-e2e.mjs
-// Checks: lock USDG and SANC → sealed outputs arrive on SANCTUM, less the SANCTUM network fee (the reserve never pays
+// Checks: lock USDG and SANCQ1 → sealed outputs arrive on SANCTUM, less the SANCTUM network fee (the reserve never pays
 // fees); a payout still in the mempool when the node stops is sent again after the restart, byte for byte; a mining-
 // fund lock pays nothing; send back with a memo → released on the EVM side; a restart pays nothing twice.
 import { spawn } from "node:child_process";
@@ -66,7 +66,7 @@ try {
   process.env.E2E_USER = userAddr;
   const mock = artifact("SanctumBridge.t.sol", "MockToken"), br = artifact("SanctumBridge.sol", "SanctumBridge");
   const deploy = async (a, ...args) => { const c = await new ethers.ContractFactory(a.abi, a.bytecode.object, owner).deploy(...args); await c.waitForDeployment(); return c; };
-  const usdg = await deploy(mock, "USDG", 6, 0), stoken = await deploy(mock, "SANC", 18, 0);
+  const usdg = await deploy(mock, "USDG", 6, 0), stoken = await deploy(mock, "SANCQ1", 18, 0);
   const bridge = await deploy(br, operator.address);
   await (await bridge.setToken(await usdg.getAddress(), true, 1, 1, 1_000_000n * 10n ** 6n, 100_000n * 10n ** 6n)).wait();
   await (await bridge.setToken(await stoken.getAddress(), true, 0, 10n ** BigInt(18 - L.asset(0).decimals), 10n ** 27n, 10n ** 25n)).wait();
@@ -74,7 +74,7 @@ try {
   await (await stoken.mint(userAddr, 10_000n * 10n ** 18n)).wait();
   process.env.BRIDGE_ADDR = await bridge.getAddress();
   process.env.BRIDGE_TOKENS = `${await usdg.getAddress()},${await stoken.getAddress()}`;
-  ok(true, `EVM: bridge ${process.env.BRIDGE_ADDR.slice(0, 10)}… with mock USDG + SANC, operator ${operator.address.slice(0, 10)}…`);
+  ok(true, `EVM: bridge ${process.env.BRIDGE_ADDR.slice(0, 10)}… with mock USDG + SANCQ1, operator ${operator.address.slice(0, 10)}…`);
 
   // ---- SANCTUM side: reserve for the bridge wallet in genesis, then the node with BRIDGE=1
   writeFileSync(join(tmp, "operator.key"), KEYS.operator);
@@ -86,7 +86,7 @@ try {
   let node = startNode();
   await until(() => api("/api/bridge"), "node + bridge up", 60_000, 500);
   const cfg = await api("/api/bridge");
-  ok(cfg.tokens.length === 2 && cfg.tokens.map((t) => t.symbol).sort().join() === "SANC,USDG", `bridge config: ${cfg.tokens.map((t) => `${t.symbol}→${t.ticker} (reserve ${L.fmtAsset(t.reserve, t.asset)})`).join(", ")}`);
+  ok(cfg.tokens.length === 2 && cfg.tokens.map((t) => t.symbol).sort().join() === "SANCQ1,USDG", `bridge config: ${cfg.tokens.map((t) => `${t.symbol}→${t.ticker} (reserve ${L.fmtAsset(t.reserve, t.asset)})`).join(", ")}`);
 
   // the user's SANCTUM wallet and its registered destination
   const me = L.keysFromSeed(L.randomBytes(32));
@@ -121,12 +121,12 @@ try {
   const usdgOut = got.find((o) => o.a === 1), selOut = got.find((o) => o.a === 0);
   const act = await until(async () => { const a = await api(`/api/bridge/activity?evm=${userAddr}`); return a.deposits.filter((d) => d.status === "done").length === 2 ? a : null; }, "deposits done", 120_000, 1500);
   ok(act.deposits.map((d) => d.sanctumTx).filter(Boolean).sort().join() === firstIds, "after the restart the same payout txs landed (sent again byte for byte)");
-  const dU = act.deposits.find((d) => d.symbol === "USDG"), dS = act.deposits.find((d) => d.symbol === "SANC" && d.status === "done");
+  const dU = act.deposits.find((d) => d.symbol === "USDG"), dS = act.deposits.find((d) => d.symbol === "SANCQ1" && d.status === "done");
   ok(usdgOut && BigInt(usdgOut.v) === BigInt(dU.paid) && BigInt(dU.paid) + BigInt(dU.fee) === 250n * 10n ** 6n, `250 USDG locked → ${usdgOut && L.fmtAsset(usdgOut.v, 1)} USDG arrived + ${L.fmtAsset(dU.fee, 1)} network fee`);
-  ok(selOut && BigInt(selOut.v) === BigInt(dS.paid) && BigInt(dS.paid) + BigInt(dS.fee) === 123_450_000n, `1,234.5 SANC locked → ${selOut && L.fmtAsset(selOut.v, 0)} SANC arrived (${L.asset(0).decimals} decimals) + ${L.fmtAsset(dS.fee, 0)} network fee`);
+  ok(selOut && BigInt(selOut.v) === BigInt(dS.paid) && BigInt(dS.paid) + BigInt(dS.fee) === 123_450_000n, `1,234.5 SANCQ1 locked → ${selOut && L.fmtAsset(selOut.v, 0)} SANCQ1 arrived (${L.asset(0).decimals} decimals) + ${L.fmtAsset(dS.fee, 0)} network fee`);
   const fundRow = (await api(`/api/bridge/activity?evm=${userAddr}`)).deposits.find((d) => d.status === "mining-fund");
   ok(fundRow && !fundRow.sanctumTx, "the mining-fund lock paid nothing out");
-  ok((await api("/api/bridge")).tokens.find((t) => t.symbol === "SANC").miningFund === ethers.parseUnits("500", 18).toString(), "the bridge reports 500 SANC locked for mining");
+  ok((await api("/api/bridge")).tokens.find((t) => t.symbol === "SANCQ1").miningFund === ethers.parseUnits("500", 18).toString(), "the bridge reports 500 SANCQ1 locked for mining");
 
   // ---- SANCTUM → Robinhood: spend the USDG output to the bridge address with a memo naming the EVM address
   await until(async () => (await api("/api/status")).height >= usdgOut.h + L.PARAMS.maturity, "USDG output maturity");

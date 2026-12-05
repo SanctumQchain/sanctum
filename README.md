@@ -38,12 +38,12 @@ node tools/miner.mjs --node <url> --address <sancq1… address> --threads 4
 
 | Profile | Network id | Coin | Address prefixes |
 |---|---|---|---|
-| `NETWORK=testnet` (default) | `sanctum-testnet-1` | tSANC, 8 decimals, no value | `sanc1…` (classic), `sancq1…` (quantum) |
-| `NETWORK=beta` | `sanctum-beta-1` | SANC (5 decimals) + USDG (6 decimals) | same |
+| `NETWORK=testnet` (default) | `sanctum-testnet-1` | tSANCQ1, 8 decimals, no value | `sanc1…` (classic), `sancq1…` (quantum) |
+| `NETWORK=beta` | `sanctum-beta-1` | SANCQ1 (5 decimals) + USDG (6 decimals) | same |
 
 The testnet genesis is 4 December 2026, 00:00 UTC. A node refuses a data folder from another genesis.
 
-`NETWORK=beta` adds bridged assets next to SANC (today: USDG). Every output names its asset in the clear while its
+`NETWORK=beta` adds bridged assets next to SANCQ1 (today: USDG). Every output names its asset in the clear while its
 amount and receiver stay sealed. A transfer moves one asset: its ring members, outputs and fee are all of that asset,
 and decoys are drawn from that asset's own outputs. The coinbase pays one output per asset it collected fees in. The
 reserves a bridge releases from sit in the genesis block with public amounts.
@@ -86,4 +86,4 @@ Environment: `NETWORK`, `PORT`, `DATA_DIR`, `PUBLIC=1` (hide `/_*` work pages), 
 `MINER_THREADS`, `MINER_DUTY`, `MINER_ADDRESS`, `FAUCET=0`, `FAUCET_SEED_FILE` (default `~/.config/sanctum/faucet.seed`),
 `PEER`.
 
-Testnet. tSANC has no value. $SANC is not launched yet. No outside audit yet. BSD-3-Clause, see `LICENSE`.
+Testnet. tSANCQ1 has no value. $SANCQ1 is not launched yet. No outside audit yet. BSD-3-Clause, see `LICENSE`.

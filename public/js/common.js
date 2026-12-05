@@ -25,12 +25,12 @@ export function units(atomic, decimals = 8, digits = decimals) {
   const frac = (v % one).toString().padStart(decimals, "0").slice(0, digits).replace(/0+$/, "");
   return (v / one).toLocaleString("en-US") + (frac ? "." + frac : "");
 }
-// ---------- the network this node runs: the testnet (tSANC, faucet) or Mainnet Beta (SANC + USDG, bridge) ----------
+// ---------- the network this node runs: the testnet (tSANCQ1, faucet) or Mainnet Beta (SANCQ1 + USDG, bridge) ----------
 let netP;
 export function net() {
   const shape = (s) => {
     const beta = !!s.multiAsset;
-    const assets = s.assets || [{ id: 0, ticker: "tSANC", decimals: 8 }];
+    const assets = s.assets || [{ id: 0, ticker: "tSANCQ1", decimals: 8 }];
     return { ...s, beta, label: beta ? "Mainnet Beta" : "testnet", ticker: s.ticker || assets[0].ticker, dec: assets[0].decimals, assets, faucetOn: !!s.faucet };
   };
   // /api/network answers at once; a node without it (older code) still has /api/status
@@ -135,7 +135,7 @@ function footer() {
         <div><h5>Elsewhere</h5>${S.x ? `<a href="${esc(S.x)}" target="_blank" rel="noopener">X</a>` : soon("X")}${S.telegram ? `<a href="${esc(S.telegram)}" target="_blank" rel="noopener">Telegram</a>` : soon("Telegram")}${S.github ? `<a href="${esc(S.github)}" target="_blank" rel="noopener">GitHub</a>` : soon("GitHub")}</div>
       </div>
     </div>
-    <div class="f-bot"><span id="f-net">SANCTUM is a public testnet. tSANC has no value. $SANC on ${esc(S.chain || "Robinhood Chain")} is not launched yet.</span><span>Open source · BSD-3-Clause</span></div>
+    <div class="f-bot"><span id="f-net">SANCTUM is a public testnet. tSANCQ1 has no value. $SANCQ1 on ${esc(S.chain || "Robinhood Chain")} is not launched yet.</span><span>Open source · BSD-3-Clause</span></div>
   </div>`;
   net().then((n) => {
     if (!n.beta) return;
@@ -144,7 +144,7 @@ function footer() {
     const f = document.getElementById("f-faucet");
     if (f && !n.faucetOn) f.outerHTML = `<a href="/bridge">Bridge</a>`;
     const t = document.getElementById("f-net");
-    if (t) t.textContent = `SANCTUM runs as Mainnet Beta: SANC and USDG arrive 1:1 through the bridge from ${S.chain || "Robinhood Chain"}, within its limits. No outside audit yet.`;
+    if (t) t.textContent = `SANCTUM runs as Mainnet Beta: SANCQ1 and USDG arrive 1:1 through the bridge from ${S.chain || "Robinhood Chain"}, within its limits. No outside audit yet.`;
   });
 }
 

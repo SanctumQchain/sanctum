@@ -1,7 +1,7 @@
 import { $, $$, api, esc, num, coin, units, short, ago, hashrate, onChain, copy, net } from "/js/common.js";
 
 // testnet or Mainnet Beta: labels, the coin's ticker and decimals. Read alongside each page's own data, not before it.
-let N = { label: "testnet", ticker: "tSANC", dec: 8, beta: false };
+let N = { label: "testnet", ticker: "tSANCQ1", dec: 8, beta: false };
 const NP = net().then((n) => (N = n));
 
 const view = $("#view");
@@ -100,8 +100,8 @@ async function tx(id) {
   try { [d] = await Promise.all([api(`/api/tx/${id}`), NP]); }
   catch (e) { view.innerHTML = head("Transaction not found", esc(e.message), searchBox); bindSearch(); return; }
   const t = d.tx;
-  // amounts in each asset's own decimals (one asset on the testnet, SANC + USDG on the beta network)
-  const AS = d.assets || [{ id: 0, ticker: "tSANC", decimals: 8 }];
+  // amounts in each asset's own decimals (one asset on the testnet, SANCQ1 + USDG on the beta network)
+  const AS = d.assets || [{ id: 0, ticker: "tSANCQ1", decimals: 8 }];
   const aOf = (id) => AS.find((a) => a.id === (id ?? 0)) || AS[0];
   const fmtA = (v, id) => { const { decimals: dc } = aOf(id), one = 10n ** BigInt(dc), x = BigInt(v ?? 0), fr = (x % one).toString().padStart(dc, "0").replace(/0+$/, ""); return (x / one).toLocaleString("en-US") + (fr ? "." + fr : ""); };
   const multiA = AS.length > 1;

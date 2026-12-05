@@ -95,7 +95,7 @@
         </div>
       </div>
     </div>
-    <div class="vx-cta"><a class="b l glow" id="mine-btn" href="/mine">Start mining tSANC</a><span class="cap">each lock is a real block from the running testnet</span></div>
+    <div class="vx-cta"><a class="b l glow" id="mine-btn" href="/mine">Start mining tSANCQ1</a><span class="cap">each lock is a real block from the running testnet</span></div>
   </div>
 </section>
 
@@ -149,12 +149,12 @@
 <!-- roadmap -->
 <section class="road" id="roadmap">
   <div class="wrap">
-    <div class="hd"><h2>From testnet <em>to Perigee</em></h2><p>Two phases run today. The next one brings $SANC and the bridge; the last two move spend proofs off elliptic curves and start a fresh main chain.</p></div>
+    <div class="hd"><h2>From testnet <em>to Perigee</em></h2><p>Two phases run today. The next one brings $SANCQ1 and the bridge; the last two move spend proofs off elliptic curves and start a fresh main chain.</p></div>
     <div class="rail" id="rail">
       <div class="rail-line"><i></i></div>
       <div class="rp live"><span class="rp-dot"></span><div class="ph"><span>phase 1</span><span class="tag q">live</span></div><strong>Private testnet</strong><p>Ring signatures, one-time outputs, range proofs, ML-KEM quantum addresses, explorer, browser wallet and faucet.</p></div>
       <div class="rp live"><span class="rp-dot"></span><div class="ph"><span>phase 2</span><span class="tag q">live</span></div><strong>Open mining</strong><p>Anyone mines from the browser or the CLI miner, with rewards paid to their own private address.</p></div>
-      <div class="rp now"><span class="rp-dot"></span><div class="ph"><span>phase 3</span><span class="tag q">next</span></div><strong>$SANC and the bridge</strong><p>The token launches on Robinhood Chain, then a bridge contract links it to SANCTUM. The contract is tested, not deployed yet.</p></div>
+      <div class="rp now"><span class="rp-dot"></span><div class="ph"><span>phase 3</span><span class="tag q">next</span></div><strong>$SANCQ1 and the bridge</strong><p>The token launches on Robinhood Chain, then a bridge contract links it to SANCTUM. The contract is tested, not deployed yet.</p></div>
       <div class="rp"><span class="rp-dot"></span><div class="ph"><span>phase 4</span><span class="tag">planned</span></div><strong>Perigee</strong><p>Hash-based spend proofs and full-chain anonymity, specified, tested and reviewed in public.</p></div>
       <div class="rp"><span class="rp-dot"></span><div class="ph"><span>phase 5</span><span class="tag">after review</span></div><strong>Mainnet</strong><p>A fresh genesis with Perigee active from the very first block.</p></div>
     </div>
@@ -171,7 +171,7 @@
       <details><summary>Why still use ring signatures?<i></i></summary><p>They are fast, thoroughly studied, and no machine that breaks them exists today. If one appears, the most it can learn from a recorded ring is which of the sixteen members was really spent, not who received the money or how much. Receivers and amounts are what leak forever, so those are sealed first. Perigee replaces the ring with hash-based spend proofs.</p></details>
       <details><summary>Where are my keys?<i></i></summary><p>Only in your browser. The wallet creates a 32-byte seed on your device, shows it as 24 words, encrypts it with your password and derives the spend key, view key and ML-KEM key from it. The node never sees any of them. Write the 24 words down: they are the only way back in.</p></details>
       <details><summary>How do I mine?<i></i></summary><p>Open <a href="/mine">/mine</a>, paste a SANCTUM address or use your wallet's, and press start. Your browser computes Argon2id proof of work in background threads, and every block you find pays its reward to that address as a private output. For more hashrate, run the command-line miner against this node or your own.</p></details>
-      <details><summary>What is the difference between tSANC and $SANC?<i></i></summary><p>tSANC is the testnet coin from the faucet and from mining. It has no value and will not carry over. $SANC will be the Robinhood Chain token that funds development and carries the project to mainnet. It is not launched yet.</p></details>
+      <details><summary>What is the difference between tSANCQ1 and $SANCQ1?<i></i></summary><p>tSANCQ1 is the testnet coin from the faucet and from mining. It has no value and will not carry over. $SANCQ1 will be the Robinhood Chain token that funds development and carries the project to mainnet. It is not launched yet.</p></details>
       <details><summary>Can I run my own node?<i></i></summary><p>Yes. Node, explorer and wallet are a single Node.js program, licensed BSD-3-Clause. Run <code>npm install</code> and <code>npm start</code>, and set <code>PEER=</code> to a public node to download and re-verify the entire chain yourself. The code is public on <a href="https://github.com/SanctumQchain/sanctum" target="_blank" rel="noopener">GitHub</a>.</p></details>
       <details><summary>When is mainnet?<i></i></summary><p>After Perigee is written up, tested and reviewed in public. Mainnet starts from a new genesis with Perigee switched on at block one.</p></details>
     </div>
@@ -185,7 +185,7 @@
   <div class="close-in wrap">
     <span class="cap">start here</span>
     <h2>Send something that<br><em>tells the chain nothing.</em></h2>
-    <p>Create a wallet in your browser, take tSANC from the faucet and watch a payment cross the chain without leaving a name, a destination or a number behind.</p>
+    <p>Create a wallet in your browser, take tSANCQ1 from the faucet and watch a payment cross the chain without leaving a name, a destination or a number behind.</p>
     <div class="row"><a class="b l" href="/wallet">Open Wallet</a><a class="b" href="/explorer">Open Explorer</a><a class="b" href="/mine">Start mining</a></div>
     <div class="close-ca"><span id="close-ca"></span></div>
   </div>
