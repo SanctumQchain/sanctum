@@ -20,7 +20,8 @@
 //   node tools/verify-source.mjs               its source on Blockscout and Sourcify
 //
 // Options: --usdg-reserve 10000000 --split 128 --fund <SANCQ1> --fund-days <days> (mining fund; its $SANCQ1 must be locked
-// with MINING_FUND_DEST before the network starts) --rpc <url> --any-symbol (token symbol other than SANCQ1)
+// with MINING_FUND_DEST before the network starts) --rpc <url> (this machine) --server-rpc <url> (genesis + bridge service)
+// --any-symbol (token symbol other than SANCQ1)
 // Rehearsal only: --local <dir> (a local node instead of the server) --config <bridge json> --port <n> --block-time <s> --difficulty <n>
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, rmSync, openSync } from "node:fs";
@@ -33,9 +34,11 @@ const args = process.argv.slice(2);
 const flag = (k) => args.includes(`--${k}`);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const GO = flag("go");
-const RPC = opt("rpc", "https://rpc.mainnet.chain.robinhood.com");
+// this machine signs through RPC (the official endpoint can be blocked by a local resolver); the server reads SERVER_RPC
+const RPC = opt("rpc", "https://robinhood-rpc.publicnode.com");
 const KEYS = process.env.SANCTUM_KEYS_DIR || join(homedir(), ".config", "sanctum");
 const LOCAL = opt("local") ? resolve(opt("local")) : null;
+const SERVER_RPC = opt("server-rpc", LOCAL ? RPC : "https://rpc.mainnet.chain.robinhood.com");
 const PORT = Number(opt("port", 9331));
 const SITE_URL = LOCAL ? `http://127.0.0.1:${PORT}` : "https://sanctumchain.network";
 const SRV = "/srv/sanctum";
@@ -150,7 +153,7 @@ async function launch(caArg) {
   // 2 ------------------------------------------------------------ genesis
   step(2, "Mainnet Beta genesis");
   if (!existsSync(genesisFile)) {
-    const gArgs = ["tools/genesis.mjs", "beta", "--to", "bridge", "--sanc-from", ca, "--rpc", RPC, "--usdg", opt("usdg-reserve", "10000000"), "--split", opt("split", "128"),
+    const gArgs = ["tools/genesis.mjs", "beta", "--to", "bridge", "--sanc-from", ca, "--rpc", SERVER_RPC, "--usdg", opt("usdg-reserve", "10000000"), "--split", opt("split", "128"),
       ...(fund ? ["--fund", fund, "--fund-days", opt("fund-days", "730")] : []),
       ...(opt("block-time") ? ["--block-time", opt("block-time")] : []), ...(opt("difficulty") ? ["--difficulty", opt("difficulty")] : [])];
     if (LOCAL) node([...gArgs, "--out", genesisFile], { env: { BRIDGE_SEED_FILE: join(LOCAL, "bridge.seed") } });
@@ -182,7 +185,7 @@ async function launch(caArg) {
   const env = {
     NETWORK: "beta", DATA_DIR: join(dir, "data-beta"), GENESIS_FILE: LOCAL ? genesisFile : `${SRV}/config/genesis-beta.json`,
     BRIDGE: "1", BRIDGE_CONTRACT: cfg.contract, BRIDGE_TOKENS: `${usdg},${ca}`, BRIDGE_START_BLOCK: String(cfg.startBlock),
-    BRIDGE_OPERATOR_KEY_FILE: join(LOCAL ? KEYS : `${SRV}/secrets`, "bridge-operator.key"), BRIDGE_SEED_FILE: join(LOCAL || `${SRV}/secrets`, "bridge.seed"), BRIDGE_RPC: RPC,
+    BRIDGE_OPERATOR_KEY_FILE: join(LOCAL ? KEYS : `${SRV}/secrets`, "bridge-operator.key"), BRIDGE_SEED_FILE: join(LOCAL || `${SRV}/secrets`, "bridge.seed"), BRIDGE_RPC: SERVER_RPC,
   };
   if (already) {
     ok("the node already runs Mainnet Beta");
