@@ -1,4 +1,5 @@
 // The faucet's limits on a public node: once per address, and room for the many people behind one internet address.
+// And a promise that matters to every payment: an accepted transfer survives a restart of the node.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -34,4 +35,33 @@ test("one drip per address, ten wallets per internet connection, other connectio
   assert.equal(full.status, 429);
   assert.match(full.error, /10 wallets on this internet connection/);
   assert.equal((await ask(fresh(), "198.51.100.9")).status, 200);
+});
+
+test("a transfer waiting for its block survives a restart, and leaves the waiting list once it is in one", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "sanctum-restart-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const logs = [], open = () => new Chain({ dataDir: root, pow: () => new Uint8Array(32), log: (...a) => logs.push(a.join(" ")) });
+  const purse = (c) => new NodeWallet(c, new Uint8Array(32).fill(13), { log: () => {} });
+  let chain = open(), wallet = purse(chain), clock = Math.floor(Date.now() / 1000) - 3000;
+  const mine = (n) => { for (let k = 0; k < n; k++) { const b = chain.buildTemplate(wallet.address, { time: ++clock }); chain.addBlock({ header: b.header, txs: b.txs }, { skipPow: true }); } };
+  const waiting = () => chain.db.prepare("SELECT id FROM waiting").all().map((r) => r.id);
+  mine(40);
+  const to = L.keysFromSeed(L.randomBytes(32)).quantum;
+  const sent = wallet.send(to, L.parseCoin("5"), 0), since = chain.mempool.get(sent.id).time;
+  chain.db.prepare("INSERT INTO waiting VALUES (?,?,?)").run("ff".repeat(32), "{}", 1); // a damaged row must not stop the node
+  chain.db.close();
+
+  chain = open(); wallet = purse(chain);
+  assert.deepEqual([...chain.mempool.keys()], [sent.id]);
+  assert.equal(chain.mempool.get(sent.id).time, since);
+  assert.deepEqual(waiting(), [sent.id]);
+  assert.ok(logs.some((l) => /1 waiting transfer\(s\) kept/.test(l)) && logs.some((l) => /ffffffffffff dropped/.test(l)));
+  assert.ok(chain.pendingKeyImages().size > 0); // its coins stay reserved
+  mine(1);
+  assert.equal(Number(chain.q.tx.get(sent.id).height), chain.tip().height);
+  assert.deepEqual(waiting(), []);
+  chain.db.close();
+  chain = open();
+  assert.equal(chain.mempool.size, 0);
+  chain.db.close();
 });

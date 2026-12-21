@@ -663,7 +663,7 @@ async function renderBridge(v) {
 
 RENDER.faucet = (v) => {
   if (BETA) return renderBridge(v);
-  const a = 0, last = PF.drips?.[a] || 0, wait = last + 12 * 3600e3 - Date.now();
+  const a = 0, took = PF.drips?.[a], wait = (took?.t || 0) + 12 * 3600e3 - Date.now(); // { t, id }
   const amount = net?.faucet?.amount || "500000000";
   v.innerHTML = `<div class="grid two">
     ${card("Faucet", `<div class="fz">
@@ -679,19 +679,21 @@ RENDER.faucet = (v) => {
   </div>`;
   paintFaucet();
   readStatus();
+  // a request the chain does not know was never paid: it must not keep the button closed
+  if (wait > 0 && took.id) api(`/api/tx/${took.id}`).catch((e) => { if (/not found/i.test(e.message)) { delete PF.drips[a]; saveF(); if (view === "faucet") rerender(); } });
   $("#drip").onclick = async () => {
     const b = $("#drip"), m = $("#dripmsg");
     b.disabled = true;
     try {
       const r = await drip(a);
-      PF.drips = { ...(PF.drips || {}), [a]: Date.now() }; saveF();
+      PF.drips = { ...(PF.drips || {}), [a]: { t: Date.now(), id: r.id } }; saveF();
       m.innerHTML = `On its way: ${amt(r.amount, a, 2)} ${esc(tk(a))} in ${txLink(r.id)}. It shows up after the next block.`;
       m.className = "note ok";
       b.textContent = "Requested";
     } catch (e) {
       m.textContent = e.message; m.className = "note err";
       const h = /this address already/i.test(e.message) && Number(/in (\d+) h/.exec(e.message)?.[1] || 12);
-      if (h) { PF.drips = { ...(PF.drips || {}), [a]: Date.now() - (12 - h) * 3600e3 }; saveF(); } else b.disabled = false;
+      if (h) { PF.drips = { ...(PF.drips || {}), [a]: { t: Date.now() - (12 - h) * 3600e3 } }; saveF(); } else b.disabled = false;
     }
   };
 };
