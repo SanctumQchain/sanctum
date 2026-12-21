@@ -29,9 +29,11 @@ node tools/miner.mjs --node <url> --address <sancq1… address> --threads 4
 | `lib/tx.mjs` | wire format, canonical encoding, build + verify transfers, block headers |
 | `lib/chain.mjs` | SQLite chain state, consensus rules, LWMA difficulty, mempool, rollback |
 | `lib/params.mjs` | network profiles (testnet, beta), assets, emission, amount formatting |
+| `lib/qday.mjs` | the Q-Day drill: what elliptic-curve secrets open, and what stays sealed |
+| `agent/` | the agent wallet: an MCP server with spending limits, and its command line |
 | `server/` | HTTP API, built-in miner, node wallets (faucet, bridge), bridge service, peer sync |
 | `contracts/` | `SanctumBridge.sol` (Robinhood Chain side of the bridge) and its Foundry tests |
-| `public/` | site: landing, the app (`/dashboard`), explorer, wallet, mine, bridge, docs, whitepaper, verify |
+| `public/` | site: landing, the app (`/dashboard`), explorer, wallet, mine, bridge, agents, Q-Day drill, docs, whitepaper, verify |
 | `tools/` | `build.mjs` (browser bundle), `genesis.mjs` (multi-asset reserve), `miner.mjs`, `deploy-bridge.mjs`, tests below |
 
 ## Networks
@@ -76,9 +78,34 @@ Bridge environment: `BRIDGE_RPC`, `BRIDGE_CONTRACT`, `BRIDGE_START_BLOCK`, `BRID
 `BRIDGE_OPERATOR_KEY_FILE`, `BRIDGE_SEED_FILE`, `BRIDGE_RH_CONFIRMATIONS`, `BRIDGE_POLL_MS`, `GENESIS_FILE`.
 Keys default to `~/.config/sanctum/`.
 
+## Agents
+
+An AI agent that pays on a public chain publishes every supplier and every price. The agent wallet pays with sealed
+transfers instead, from any MCP client, within limits only its person can change.
+
+```
+node agent/cli.mjs init                                   # a new wallet in ~/.sanctum-agent, shows its 24 words once
+node agent/cli.mjs limits --per-payment 1 --per-day 5     # sending is off until limits are set
+claude mcp add sanctum-wallet -- node "$PWD/agent/stdio.mjs"
+```
+
+Tools: `pay` (checked against the limits, `dry_run`, `payment_key` so a retry never pays twice), `request_payment` (a
+fresh `sancq1` address per payer), `payment_status`, `balance`, `limits`, `history`, `my_address`, `get_test_coins`,
+plus the read-only ones. No tool returns the seed or changes a limit. The seed file has no password: keep small amounts
+in it, and run it as another user if the agent can run commands as you.
+
+Reading the chain needs no wallet: `claude mcp add --transport http sanctum https://sanctumchain.network/mcp`.
+Environment: `SANCTUM_NODE`, `SANCTUM_AGENT_DIR`. Page: [/agents](https://sanctumchain.network/agents).
+
+## Q-Day drill
+
+[/qday](https://sanctumchain.network/qday) makes sixteen payments in the browser, gives away every elliptic-curve secret
+of the receiving wallet and shows which ones open: all of those to the classic address, none of those to the quantum
+one. The sender is not part of it: the ring rests on elliptic curves until Perigee. Code: `lib/qday.mjs`.
+
 ## Tests
 
-`npm test` (crypto, transfers, multi-asset rules) · `node tools/faucet-test.mjs` (end-to-end on a
+`npm test` (crypto, transfers, multi-asset rules, connected wallets, the Q-Day drill, the agent wallet) · `node tools/faucet-test.mjs` (end-to-end on a
 running node) · `node tools/ui-test.mjs` and `node tools/send-ui-test.mjs` (real browser) ·
 `node tools/beta-ui-test.mjs` (beta: faucet USDG, private USDG transfer, explorer verify) · `node tools/crawl.mjs`
 (every page at three widths).

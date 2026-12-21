@@ -5,7 +5,7 @@
 <title>SANCTUM Docs</title>
 <meta name="description" content="How SANCTUM works: addresses, one-time outputs, ML-KEM-768 capsules, ring signatures, range proofs, Argon2id consensus, running a node and the node API.">
 <link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
-<link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/app.css?v=2">
+<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/app.css?v=2">
 <script src="/config.js"></script>
 </head>
 <body>
@@ -25,7 +25,8 @@
     <a href="#api"><span>10</span>Node API</a>
     <a href="#security"><span>11</span>Security model</a>
     <a href="#token"><span>12</span>Bridge and $SANCQ1</a>
-    <a href="#status"><span>13</span>Current status</a>
+    <a href="#agents"><span>13</span>Agents</a>
+    <a href="#status"><span>14</span>Current status</a>
   </aside>
   <article class="doc">
     <section id="intro">
@@ -164,6 +165,7 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
         <tr><td>POST /api/mining/submit</td><td>{ job, nonce } → accepted block</td></tr>
         <tr><td>POST /api/faucet</td><td>{ address } → testnet coins (one per address per 12 h)</td></tr>
         <tr><td>GET /api/sync/blocks?from=</td><td>raw blocks for peers</td></tr>
+        <tr><td>POST /mcp</td><td>read-only tools for AI agents (MCP over HTTP), see <a class="ac" href="#agents">Agents</a></td></tr>
       </table>
     </section>
 
@@ -177,7 +179,7 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
         <tr><td>which ring member was spent</td><td>hidden among 16</td><td>can be revealed: key images rest on discrete log</td></tr>
         <tr><td>no inflation</td><td>sound</td><td>needs Perigee: binding of commitments rests on discrete log</td></tr>
       </table>
-      <p>Put plainly: a future quantum computer could tell which of the sixteen ring members a recorded input really spent, and in principle forge new spends. It could not tell who received a payment sent to a <code>sancq1</code> address, or how much. Perigee moves spend proofs to hash-based constructions to close the first two gaps.</p>
+      <p>Put plainly: a future quantum computer could tell which of the sixteen ring members a recorded input really spent, and in principle forge new spends. It could not tell who received a payment sent to a <code>sancq1</code> address, or how much. Perigee moves spend proofs to hash-based constructions to close the first two gaps. The <a class="ac" href="/qday">Q-Day drill</a> shows the difference between the two addresses on payments made in your browser.</p>
       <p><b>Wallets of a connected account.</b> An EVM account shows its public key with its first transaction, and a quantum computer could compute the private key from it. A wallet made from that account's signature alone would open with it. So the seed takes two things: the signature and a password that never leaves your browser and is on no chain. The password goes through Argon2id (64 MiB, 3 passes, 4 lanes), salted with the signature, and every guess costs that much again. What is left to attack is the password, so take the suggested one or something as long. Nobody can reset it. A wallet made from 24 words does not depend on any EVM account.</p>
       <div class="callout">The code is new and has not been audited. <span class="only-t">Treat the testnet as an experiment.</span><span class="only-b">Treat Mainnet Beta as a beta and keep amounts small.</span></div>
     </section>
@@ -192,14 +194,32 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
       <div class="callout only-b">The bridge is open within its limits: a cap per token and a daily release limit. A lock below the network fee is not paid out.</div>
     </section>
 
-    <section id="status">
-      <h2><small>13 · Current status</small>Where things stand</h2>
+    <section id="agents">
+      <h2><small>13 · Agents</small>A wallet for an AI agent</h2>
+      <p>The agent wallet is a small program in the repository (<code>agent/</code>) that speaks MCP, the protocol AI clients use for tools. It runs on your machine and holds a SANCTUM wallet of its own. The agent can read the balance, ask to be paid, pay and check what arrived. No tool returns the seed, and none changes a limit.</p>
+      <pre>node agent/cli.mjs init                                   # a new wallet, shows its 24 words
+node agent/cli.mjs limits --per-payment 1 --per-day 5     # turn sending on
+node agent/cli.mjs allow add vendor sancq1…               # name a receiver
+node agent/cli.mjs allow only                             # pay nobody else
+claude mcp add sanctum-wallet -- node "$PWD/agent/stdio.mjs"</pre>
       <ul>
-        <li class="only-t"><b>On the testnet:</b> sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, faucet, browser and CLI mining, peer sync.</li>
+        <li><b>Limits.</b> Sending is off until you set them. They are checked in code before a payment is built, per asset and per network, over the last 24 hours with fees included. A payment whose answer got lost still counts.</li>
+        <li><b>Payment keys.</b> A payment sent with a key, such as an order number, is never sent twice.</li>
+        <li><b>Requests.</b> Each payment request has its own <code>sancq1</code> address, derived from the wallet's seed and the request's number: SHA-256("sanctum/agent/request" ‖ seed ‖ number). Two payers cannot link their payments through the address. The 24 words bring them all back: <code>restore --requests N</code>.</li>
+        <li><b>The seed file</b> has no password, so the agent can work unattended. Keep small amounts in it. If your agent can run commands as you, run the wallet as another user or on another machine.</li>
+        <li><b>Your node.</b> Set <code>SANCTUM_NODE</code> to read the chain from a node of your own. A node cannot take coins, but it sees which outputs a wallet asks about.</li>
+      </ul>
+      <p>Without a wallet, <code>https://sanctumchain.network/mcp</code> answers the read-only tools: chain status, what the chain records about a transfer, verification of its proofs, and what an address means after Q-Day. The <a class="ac" href="/agents">Agents page</a> calls it live.</p>
+    </section>
+
+    <section id="status">
+      <h2><small>14 · Current status</small>Where things stand</h2>
+      <ul>
+        <li class="only-t"><b>On the testnet:</b> sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, agent wallet, faucet, browser and CLI mining, peer sync.</li>
         <li class="only-t"><b>Done:</b> the bridge contract, deployed paused on Robinhood Chain with its source verified.</li>
         <li class="only-t"><b>Next:</b> $SANCQ1 on Robinhood Chain, then Mainnet Beta with the bridge open.</li>
         <li class="only-b"><b>Done:</b> the public testnet, from 4 December 2026.</li>
-        <li class="only-b"><b>Live on Mainnet Beta:</b> $SANCQ1 and USDG through the bridge, sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, browser and CLI mining, peer sync.</li>
+        <li class="only-b"><b>Live on Mainnet Beta:</b> $SANCQ1 and USDG through the bridge, sealed transfers, quantum addresses, explorer with in-browser verification, browser wallet, agent wallet, browser and CLI mining, peer sync.</li>
         <li><b>Planned:</b> Perigee: hash-based spend proofs and full-chain anonymity, specified and reviewed in public.</li>
         <li><b>After an outside audit:</b> mainnet from a fresh genesis with Perigee active at block one.</li>
       </ul>

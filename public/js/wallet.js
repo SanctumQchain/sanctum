@@ -244,8 +244,8 @@ async function sync() {
       $("#syncmsg").textContent = `scanning outputs ${num(from)} / ${num(total)}`;
     }
     saveCache();
-    const ki = await api("/api/keyimages?from=0");
-    chain.spent = new Map(ki.keyImages);
+    const ki = await L.allKeyImages(api);
+    chain.spent = ki.spent;
     chain.pend = new Set(ki.pending);
     $("#prog").style.width = "100%";
     $("#syncmsg").textContent = `in sync at block ${num(chain.tip)}`;

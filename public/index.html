@@ -10,8 +10,9 @@
 <meta name="theme-color" content="#040507">
 <link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
 <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/site.css?v=5">
 <link rel="stylesheet" href="/css/landing.css?v=3">
+<link rel="stylesheet" href="/css/labs.css?v=1">
 <script src="/config.js"></script>
 </head>
 <body class="landing">
@@ -146,6 +147,27 @@
   </div>
 </section>
 
+<!-- two doors: the Q-Day drill and the agent wallet -->
+<section class="doors" id="use">
+  <div class="wrap">
+    <div class="hd"><h2>Try it. <em>Put it to work.</em></h2><p>Rehearse Q-Day in your browser, or give an AI agent a wallet that leaves no trail.</p></div>
+    <div class="doors-g">
+      <a class="door" href="/qday">
+        <div class="door-v" aria-hidden="true"><div class="pods"><div class="pod c open"><em>read</em><i class="t"></i><i class="b"></i></div><div class="pod c open"><em>read</em><i class="t"></i><i class="b"></i></div><div class="pod c open"><em>read</em><i class="t"></i><i class="b"></i></div><div class="pod q"><i class="t"></i><i class="b"></i></div><div class="pod q"><i class="t"></i><i class="b"></i></div><div class="pod q"><i class="t"></i><i class="b"></i></div></div></div>
+        <h3>The Q-Day drill</h3>
+        <p>Sixteen real payments are made in your browser and every elliptic-curve secret behind them is given away. Watch which ones open.</p>
+        <u>Start the drill</u>
+      </a>
+      <a class="door" href="/agents">
+        <div class="door-v" aria-hidden="true"><div class="door-t"><div>Pay the data vendor, order 41</div><div class="r">Sent and sealed</div><div>Pay it again, just to be sure</div><div class="r">Already sent, nothing paid twice</div></div></div>
+        <h3>A wallet for AI agents</h3>
+        <p>Sealed payments from any MCP client, with spending limits the agent can read but never change.</p>
+        <u>Set one up</u>
+      </a>
+    </div>
+  </div>
+</section>
+
 <!-- roadmap -->
 <section class="road" id="roadmap">
   <div class="wrap">
@@ -170,12 +192,13 @@
     <div class="hd"><h2>Asked often. <em>Answered plainly.</em></h2></div>
     <div class="qa">
       <details open><summary>Is it really private?<i></i></summary><p>Yes. Every transfer uses a real ring of sixteen, real one-time keys and real commitments with range proofs, and payments to <code>sancq1</code> addresses carry real ML-KEM-768 capsules. The explorer has no sender, receiver or amount to show you. Each transaction page has a button that re-runs the ring signatures, range proofs and balance check inside your own browser.</p></details>
-      <details><summary>What exactly stays sealed after Q-day?<i></i></summary><p>The part that would leak backwards in time: who received what, and how much. Older private chains find receivers with elliptic-curve Diffie–Hellman, which Shor's algorithm breaks. SANCTUM quantum addresses carry an ML-KEM-768 public key, the lattice KEM NIST standardised as FIPS 203. A fresh secret is encapsulated for each payment and the 1,088-byte capsule travels with the output. Amounts sit in Pedersen commitments, which hide the value whatever the computer. The sender is not sealed this way yet: see the next answer.</p></details>
+      <details><summary>What exactly stays sealed after Q-day?<i></i></summary><p>The part that would leak backwards in time: who received what, and how much. Older private chains find receivers with elliptic-curve Diffie–Hellman, which Shor's algorithm breaks. SANCTUM quantum addresses carry an ML-KEM-768 public key, the lattice KEM NIST standardised as FIPS 203. A fresh secret is encapsulated for each payment and the 1,088-byte capsule travels with the output. Amounts sit in Pedersen commitments, which hide the value whatever the computer. The sender is not sealed this way yet: see the next answer. You can watch the difference in the <a href="/qday">Q-Day drill</a>.</p></details>
       <details><summary>Why still use ring signatures?<i></i></summary><p>They are fast, thoroughly studied, and no machine that breaks them exists today. If one appears, the most it can learn from a recorded ring is which of the sixteen members was really spent, not who received the money or how much. Receivers and amounts are what leak forever, so those are sealed first. Perigee replaces the ring with hash-based spend proofs.</p></details>
       <details><summary>Where are my keys?<i></i></summary><p>Only in your browser. The wallet creates a 32-byte seed on your device, shows it as 24 words, encrypts it with your password and derives the spend key, view key and ML-KEM key from it. The node never sees any of them. Write the 24 words down: they are the only way back in. If you connect MetaMask, Rabby or OKX instead, the seed comes from a signature of that account together with a password you choose. Nobody can reset that password.</p></details>
       <details><summary>How do I mine?<i></i></summary><p>Open <a href="/mine">/mine</a>, paste a SANCTUM address or use your wallet's, and press start. Your browser computes Argon2id proof of work in background threads, and every block you find pays its coinbase to that address as a private output. For more hashrate, run the command-line miner against this node or your own.</p></details>
       <details class="only-t"><summary>What is the difference between tSANCQ1 and $SANCQ1?<i></i></summary><p>tSANCQ1 is the testnet coin from the faucet and from mining. It has no value and will not carry over. $SANCQ1 will be the Robinhood Chain token that funds development and carries the project to mainnet. It is not launched yet.</p></details>
       <details class="only-b"><summary>How do I move $SANCQ1 or USDG into SANCTUM?<i></i></summary><p>Open <a href="/bridge">/bridge</a>, connect the wallet that holds them on Robinhood Chain and lock an amount. The same amount, less the SANCTUM network fee, arrives as a sealed output at your SANCTUM address. Sending it back to the bridge address with your EVM address releases it on Robinhood Chain. The contract has caps and a daily release limit, and its owner has no function that takes locked funds.</p></details>
+      <details><summary>Can an AI agent use SANCTUM?<i></i></summary><p>Yes. The agent wallet runs on your machine and works with any program that speaks MCP. The agent can ask to be paid, pay and check what arrived. You set a limit per payment and per day, and it cannot change them. The setup is on <a href="/agents">/agents</a>.</p></details>
       <details><summary>Can I run my own node?<i></i></summary><p>Yes. Node, explorer and wallet are a single Node.js program, licensed BSD-3-Clause. Run <code>npm install</code> and <code>npm start</code>, and set <code>PEER=</code> to a public node to download and re-verify the entire chain yourself. The code is public on <a href="https://github.com/SanctumQchain/sanctum" target="_blank" rel="noopener">GitHub</a>.</p></details>
       <details><summary>When is mainnet?<i></i></summary><p>After Perigee is written up, tested and reviewed in public. Mainnet starts from a new genesis with Perigee switched on at block one.</p></details>
     </div>

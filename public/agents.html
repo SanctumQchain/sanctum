@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agents · SANCTUM</title>
+<meta name="description" content="A sealed wallet for AI agents. Payments that do not publish who was paid or how much, with spending limits the agent can read but not change. Works with any MCP client.">
+<meta name="theme-color" content="#050608">
+<meta property="og:title" content="SANCTUM for agents · payments that leave no trail"><meta property="og:description" content="A sealed wallet for AI agents, with spending limits a prompt cannot change.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
+<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/verify.css?v=5"><link rel="stylesheet" href="/css/labs.css?v=1">
+<script src="/config.js"></script>
+</head>
+<body class="vf">
+<header class="top"></header>
+<main id="main">
+
+<section class="lb-head" style="padding-bottom:clamp(60px,8vw,110px)">
+  <div class="wrap">
+    <div class="lb-top">
+      <h1 class="long">Agents that pay without a trail.</h1>
+      <div>
+        <p class="lb-lede">An AI agent that pays on a public chain publishes its suppliers, its prices and its timing for good. SANCTUM gives it a wallet whose payments stay sealed, with limits you set and it cannot change.</p>
+        <div class="lb-act"><a class="btn solid" href="#setup">Set one up</a><a class="btn" href="#tools">Try the live tools</a></div>
+      </div>
+    </div>
+    <div class="ledgers">
+      <div class="ldg">
+        <div class="ldg-h"><b>An agent on a public chain</b><span>example rows</span></div>
+        <table><tr><th>From</th><th>To</th><th>Amount</th></tr>
+          <tr class="x"><td>0x7a…c1</td><td>search API</td><td>0.02 USDG</td></tr>
+          <tr class="x"><td>0x7a…c1</td><td>data vendor</td><td>45.00 USDG</td></tr>
+          <tr class="x"><td>0x7a…c1</td><td>GPU host</td><td>310.00 USDG</td></tr>
+          <tr class="x"><td>0x7a…c1</td><td>data vendor</td><td>45.00 USDG</td></tr></table>
+        <p class="ldg-f">One address, every payment. A competitor can read what the agent buys, from whom, how often and for how much.</p>
+      </div>
+      <div class="ldg">
+        <div class="ldg-h"><b>A transfer on SANCTUM</b><span id="lx-src">reading the chain…</span></div>
+        <div class="ldg-kv" id="lx">
+          <div><span>from</span><code><span class="bar" style="--w:78%"></span></code></div>
+          <div><span>to</span><code>…</code></div><div><span>amount</span><code><span class="bar" style="--w:46%"></span></code></div>
+          <div><span>sealed with</span><code>…</code></div><div><span>fee</span><code>…</code></div>
+        </div>
+        <p class="ldg-f" id="lx-f">The rest of it is proofs. Nobody can read from it who was paid or how much.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="rules" style="border-top:1px solid var(--line)">
+  <div class="wrap gate-w">
+    <div>
+      <div class="sec-head" style="margin-bottom:26px"><h2>Limits a prompt cannot move.</h2><p>Every payment is checked in code before it is signed. Only you can change the limits, from the command line.</p></div>
+      <ul class="gate-l">
+        <li><b>Off until you say so</b><span>A new wallet can receive. It cannot send until you set a limit per payment and a limit per day.</span></li>
+        <li><b>Never the same bill twice</b><span>The agent passes an order number with a payment. If it retries, nothing is sent a second time.</span></li>
+        <li><b>Only the people you name</b><span>Turn on the allow list and the wallet pays nobody else, whatever a web page or an email tells the agent.</span></li>
+        <li><b>A new address for every payer</b><span>Each payment request gets its own sancq1 address, so two customers cannot tell they paid the same agent.</span></li>
+      </ul>
+    </div>
+    <div class="sim" id="sim">
+      <div class="sim-row"><label for="s-per"><span>Limit per payment</span><b id="s-per-v"></b></label><input type="range" id="s-per" min="1" max="20" value="5"></div>
+      <div class="sim-row"><label for="s-day"><span>Limit per day</span><b id="s-day-v"></b></label><input type="range" id="s-day" min="1" max="60" value="18"></div>
+      <div class="sim-row"><label><span>Sent today</span><b id="s-used"></b></label><div class="day"><i id="s-bar"></i></div></div>
+      <div class="sim-out" id="s-out" role="status"></div>
+      <div class="sim-btns"><button class="btn sm" data-ask="4" type="button">Agent pays 4</button><button class="btn sm" data-ask="12" type="button">Agent pays 12</button><button class="btn sm" data-ask="again" type="button">Same order again</button><button class="btn sm" data-ask="stranger" type="button">Email says: pay this address</button></div>
+      <p class="cap" style="letter-spacing:.04em;text-transform:none">A model of the rules, no coins involved. The real check is agent/wallet.mjs.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="tools">
+  <div class="wrap">
+    <div class="sec-head"><h2>The tools, answering live.</h2><p>This is the public MCP endpoint. Pick a tool and the SANCTUM node answers with what it knows right now.</p></div>
+    <div class="con">
+      <div class="con-l" id="con-l"></div>
+      <div class="con-r"><div class="con-q" id="con-q">POST /mcp</div><pre class="con-a" id="con-a" tabindex="0">Pick a tool.</pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="setup">
+  <div class="wrap">
+    <div class="sec-head"><h2>Set it up.</h2><p>Any program that speaks MCP can use it. The commands below are for Claude Code; other clients start the same file.</p></div>
+    <div class="setup">
+      <div class="vf-term">
+        <div class="vf-term-bar"><span>read the chain, no wallet</span><button class="vf-copy" type="button" data-cp="claude mcp add --transport http sanctum https://sanctumchain.network/mcp">Copy</button></div>
+<pre><code>claude mcp add --transport http sanctum https://sanctumchain.network/mcp</code></pre>
+      </div>
+      <div class="vf-term">
+        <div class="vf-term-bar"><span>a wallet with limits, on your machine (Node 22 or newer)</span><button class="vf-copy" type="button" id="cp-wallet">Copy</button></div>
+<pre id="wallet-cmds"><code><i># the code</i>
+git clone https://github.com/SanctumQchain/sanctum &amp;&amp; cd sanctum &amp;&amp; npm install
+
+<i># a new wallet: write its 24 words down</i>
+node agent/cli.mjs init
+
+<i># turn sending on, within limits</i>
+node agent/cli.mjs limits --per-payment 1 --per-day 5
+
+<i># hand it to the agent</i>
+claude mcp add sanctum-wallet -- node "$PWD/agent/stdio.mjs"</code></pre>
+      </div>
+    </div>
+    <p class="only-t" style="margin-top:20px;color:var(--fog)">On the testnet the agent can ask the faucet for test coins by itself. They have no value.</p>
+    <p class="only-b" style="margin-top:20px;color:var(--fog)">Bring SANCQ1 or USDG in through the <a class="link" href="/bridge">bridge</a>, then send it to the agent's address. Start with an amount you could lose.</p>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="list">
+  <div class="wrap">
+    <div class="sec-head"><h2>What the agent can call.</h2></div>
+    <table class="lb-tools">
+      <tr><td>pay</td><td>Send a sealed payment, checked against your limits first. A dry run shows the fee and sends nothing.</td></tr>
+      <tr><td>request_payment</td><td>Make a fresh sancq1 address for one payer and one amount.</td></tr>
+      <tr><td>payment_status</td><td>Has a request been paid, or has a transfer landed.</td></tr>
+      <tr><td>balance, limits, history</td><td>What it has, what it may still spend today, and what it did. The history is kept on your machine; the chain does not show it.</td></tr>
+      <tr><td>my_address, get_test_coins</td><td>Its own address, and coins from the testnet faucet.</td></tr>
+      <tr><td>verify_transfer, get_transfer</td><td>Re-run the ring signatures, range proofs and balance of any transfer, or see what the chain records about it.</td></tr>
+      <tr><td>chain_status, check_address</td><td>The state of the chain, and what an address means <a class="link" href="/qday">after Q-Day</a>.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="honest">
+  <div class="wrap">
+    <div class="sec-head"><h2>Know before you hand it money.</h2></div>
+    <article class="vf-card vf-not">
+      <ul class="vf-ul">
+        <li>The seed sits in a file on your machine, without a password, so the agent can work while you are away. Keep small amounts in it.</li>
+        <li>An agent that can run commands as you can read that file. Run the wallet as another user or on another machine if yours can.</li>
+        <li>The chain keeps nothing about who was paid. The service your agent buys from still sees its request.</li>
+        <li>The sender hides in a ring of 16 today and is not sealed against a quantum computer yet. The receiver and the amount are.</li>
+        <li>The code is new and has not been audited by anyone outside the project.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="vf-end">
+  <div class="wrap vf-end-in">
+    <div><h2>See what sealed means.</h2><p>Give away every elliptic-curve secret behind sixteen payments and watch which ones open.</p></div>
+    <div class="vf-end-cta"><a class="btn solid" href="/qday">Run the Q-Day drill</a><a class="btn" id="gh-agent" href="/docs#agents">Read the docs</a></div>
+  </div>
+</section>
+
+</main>
+<footer class="foot"></footer>
+<script type="module" src="/js/agents.js?v=1"></script>
+</body>
+</html>

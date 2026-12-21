@@ -16,6 +16,7 @@ import { startMiner } from "./server/miner.mjs";
 import { NodeWallet, loadSeed } from "./server/wallet.mjs";
 import { createApi } from "./server/api.mjs";
 import { startSync } from "./server/sync.mjs";
+import { createMcpEndpoint } from "./server/mcp.mjs";
 import { startBridge } from "./server/bridge.mjs";
 import { siteConfig } from "./server/config.mjs";
 import { PARAMS, useNetwork, applyGenesisParams } from "./lib/params.mjs";
@@ -51,6 +52,8 @@ if (minerOn) {
 }
 if (PEER) peer = startSync(chain, PEER, { log });
 const api = createApi({ chain, miner, faucet, peer, trustProxy: process.env.TRUST_PROXY === "1", isPublic: PUBLIC, log });
+// /mcp: read-only tools for AI agents, answered from this node's own API
+const mcp = createMcpEndpoint({ base: `http://127.0.0.1:${PORT}`, trustProxy: process.env.TRUST_PROXY === "1" });
 // BRIDGE=1 (multi-asset networks): the Robinhood Chain bridge, see server/bridge.mjs
 let bridge = null;
 if (process.env.BRIDGE === "1") {
@@ -75,7 +78,7 @@ const TYPES = {
 const ROUTES = {
   "/": "/index.html", "/explorer": "/explorer.html", "/wallet": "/wallet.html", "/mine": "/mine.html",
   "/docs": "/docs.html", "/verify": "/verify.html", "/whitepaper": "/whitepaper.html", "/faucet": "/wallet.html", "/bridge": "/bridge.html",
-  "/dashboard": "/dashboard.html",
+  "/dashboard": "/dashboard.html", "/qday": "/qday.html", "/agents": "/agents.html",
 };
 
 function csp(path, data) {
@@ -121,6 +124,7 @@ async function serve(req, res) {
   const url = new URL(req.url, "http://x");
   if (bridge && (await bridge.handle(req, res, url))) return;
   if (await api(req, res, url)) return;
+  if (await mcp(req, res, url)) return;
   let path;
   try { path = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end("Bad request"); return; }
   if (path === "/config.js") {

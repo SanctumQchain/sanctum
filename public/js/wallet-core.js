@@ -86,8 +86,8 @@ export async function sync() {
       emit({ type: "progress", from, total });
     }
     saveCache();
-    const ki = await api("/api/keyimages?from=0");
-    chain.spent = new Map(ki.keyImages);
+    const ki = await L.allKeyImages(api);
+    chain.spent = ki.spent;
     chain.pend = new Set(ki.pending);
     emit({ type: "synced", fresh: W.cache.outs.slice(before), firstSync: before === 0 && W.cache.outs.length > 0 && from === total });
   } catch (e) { emit({ type: "error", error: e.message }); }

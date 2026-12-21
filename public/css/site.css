@@ -48,7 +48,7 @@ code, .mono { font-family: var(--mono); }
 header.top { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 30px; padding: 8px 8px 8px 20px; border: 1px solid var(--line); border-radius: 999px; background: rgba(15, 16, 18, .62); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); width: max-content; max-width: calc(100vw - 24px); transition: top .3s; }
 body.has-ann header.top { top: 50px; }
 body.has-ann.scrolled header.top { top: 14px; }
-header.top nav { display: flex; gap: 30px; }
+header.top nav { display: flex; gap: clamp(18px, 2vw, 30px); }
 header.top nav a { font: 500 14.5px var(--display); color: var(--ice); opacity: .86; transition: opacity .2s, color .2s; }
 header.top nav a:hover { opacity: 1; color: #fff; }
 header.top nav a.on { opacity: 1; color: var(--q); }
@@ -162,7 +162,8 @@ footer.foot .f-bot { display: flex; justify-content: space-between; gap: 12px 30
 .rv { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s ease; }
 .rv.in { opacity: 1; transform: none; }
 
-@media (max-width: 900px) {
+/* eight links need room: the menu folds away earlier than the rest of the page */
+@media (max-width: 1120px) {
   header.top { gap: 12px; left: 12px; right: 12px; transform: none; width: auto; justify-content: space-between; padding-left: 16px; }
   header.top nav { display: none; }
   .burger { display: inline-flex !important; }
@@ -171,6 +172,8 @@ footer.foot .f-bot { display: flex; justify-content: space-between; gap: 12px 30
   header.top .go { display: none; }
   .pbtn.xbtn { margin-right: -10px; }
   .pbtn.xbtn + .go { margin-left: 0; }
+}
+@media (max-width: 900px) {
   .ann a { display: none; }
   footer.foot .card { border-radius: 28px; }
   footer.foot .f-top { grid-template-columns: minmax(0, 1fr); }

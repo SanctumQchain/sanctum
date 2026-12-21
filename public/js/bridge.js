@@ -197,8 +197,8 @@ async function refresh() {
       S.W.cache.scanned = from;
     }
     store.set(S.W.key, S.W.cache);
-    const ki = await api("/api/keyimages?from=0");
-    S.spent = new Map(ki.keyImages);
+    const ki = await L.allKeyImages(api);
+    S.spent = ki.spent;
     S.pend = new Set(ki.pending);
     for (const t of S.cfg.tokens) rhBal.set(t.token, await balanceOf(t.token, S.evm).catch(() => null));
     accounts();

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q-Day Drill · SANCTUM</title>
+<meta name="description" content="Rehearse the day quantum computers break elliptic curves. Sixteen real payments are made in your browser, their elliptic-curve secrets are given away, and you see which ones open.">
+<meta name="theme-color" content="#050608">
+<meta property="og:title" content="Q-Day, rehearsed · SANCTUM"><meta property="og:description" content="Sixteen payments, every elliptic-curve secret given away. See which ones open.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
+<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/verify.css?v=5"><link rel="stylesheet" href="/css/labs.css?v=1">
+<script src="/config.js"></script>
+</head>
+<body class="vf">
+<header class="top"></header>
+<main id="main">
+
+<section class="lb-head">
+  <div class="wrap">
+    <div class="lb-top">
+      <h1>Q-Day,<br>rehearsed.</h1>
+      <p class="lb-lede">Q-Day is the day a quantum computer can solve the elliptic-curve problem most private payments hide behind. Here it happens in this tab: sixteen payments to one throwaway wallet, and someone who suddenly holds every elliptic-curve secret behind them.</p>
+    </div>
+
+    <div class="wall" id="wall">
+      <span class="beam" id="beam" aria-hidden="true"></span>
+      <div class="wall-row" id="row-c">
+        <div class="wall-k"><b>Classic address</b><span>sanc1, found with elliptic curves</span></div>
+        <div class="pods" aria-hidden="true"></div>
+        <div class="wall-n"><b id="n-c">0</b><span>of 8 read</span></div>
+      </div>
+      <div class="wall-row" id="row-q">
+        <div class="wall-k"><b>Quantum address</b><span>sancq1, sealed with ML-KEM-768</span></div>
+        <div class="pods" aria-hidden="true"></div>
+        <div class="wall-n"><b id="n-q">0</b><span>of 8 read</span></div>
+      </div>
+      <div class="wall-foot">
+        <p id="say" role="status">Making sixteen payments in this tab…</p>
+        <div class="wall-btns"><button class="btn solid" id="go" type="button" disabled>Start Q-Day</button><button class="btn" id="own" type="button" disabled>Open as the owner</button><button class="btn" id="again" type="button" disabled>New payments</button></div>
+      </div>
+    </div>
+
+    <div class="trio">
+      <div><h3>What is given away</h3><p>The wallet's spend and view secrets, the two numbers a quantum computer could work out from its address. The lattice key is not one of them: no known quantum algorithm gets it from the address.</p></div>
+      <div><h3>Why the classic ones open</h3><p>A classic payment is located with elliptic-curve Diffie–Hellman. With the view secret, anyone can test each output on a copied chain and read the ones that match, amounts included.</p></div>
+      <div><h3>Why the quantum ones do not</h3><p>Each payment to a sancq1 address carries a <span id="caplen">1,088</span>-byte ML-KEM-768 capsule. Only the lattice key opens it, and without it the output matches no address at all.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="chain" style="margin-top:clamp(60px,8vw,110px);border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head"><h2>If it happened to this chain today.</h2><p>Read from the SANCTUM node as you opened the page. These are the real outputs recorded so far.</p></div>
+    <div class="vf-live">
+      <div class="vf-tile"><span class="vf-tile-t">Outputs that stay sealed</span><b id="x-q">…</b><span>Paid to sancq1 addresses. Receiver and amount hold.</span></div>
+      <div class="vf-tile"><span class="vf-tile-t">Outputs that could be read</span><b id="x-c">…</b><span>Paid to classic addresses, readable by someone who knows the address.</span></div>
+      <div class="vf-tile"><span class="vf-tile-t">Payments whose sender could be found</span><b id="x-s">…</b><span id="x-s-sub">Spends recorded behind a ring of 16. The ring rests on elliptic curves until Perigee.</span></div>
+      <a class="vf-tile" href="/explorer"><span class="vf-tile-t">Recorded up to</span><b id="x-h">…</b><span id="x-h-sub">Waiting for the node</span><em>Open the explorer</em></a>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="check">
+  <div class="wrap chk">
+    <div>
+      <div class="sec-head"><h2>Check an address.</h2><p>See what stays private about payments to it. The check runs in this page and the address goes nowhere.</p></div>
+      <label class="sr" for="addr">Address</label>
+      <textarea class="input" id="addr" spellcheck="false" autocomplete="off" placeholder="sancq1…  sanc1…  or  0x…"></textarea>
+      <div class="chk-row"><button type="button" data-try="quantum">Try a quantum address</button><button type="button" data-try="classic">Try a classic one</button><button type="button" data-try="evm">Try an EVM one</button></div>
+    </div>
+    <div class="chk-out" id="chk-out" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="limits">
+  <div class="wrap">
+    <div class="sec-head"><h2>What it does not cover yet.</h2><p>The drill shows the part that is done. This is the rest.</p></div>
+    <div class="vf-review">
+      <article class="vf-card vf-not" style="grid-column:auto">
+        <h3>Still open</h3>
+        <ul class="vf-ul">
+          <li>The sender. A quantum computer could point out which of the sixteen ring members really paid.</li>
+          <li>Theft. Spending still rests on elliptic curves, so after Q-day someone could forge spends. Coins have to move to the new spend proofs before that day.</li>
+          <li>Both wait for Perigee, the planned move to hash-based spend proofs.</li>
+          <li>The code has not been audited by anyone outside the project.</li>
+        </ul>
+      </article>
+      <article class="vf-card">
+        <h3>What you can do today</h3>
+        <ul class="vf-ul">
+          <li>Hand out your sancq1 address. It opens with the same 24 words as the classic one.</li>
+          <li>Think of old payments too: chains are copied today and can be read later. A payment sealed now is the one that counts.</li>
+          <li>If you connect MetaMask, Rabby or OKX, pick a long password. It is what keeps the wallet shut if the account's key is ever worked out.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="run">
+  <div class="wrap">
+    <div class="sec-head"><h2>Run it outside this page.</h2><p>The drill is a file in the public repository, and the payments come from the same function the wallet uses.</p></div>
+    <div class="vf-term">
+      <div class="vf-term-bar"><span>terminal</span><button class="vf-copy" type="button" data-cp="git clone https://github.com/SanctumQchain/sanctum && cd sanctum && npm install && node --test test/qday.test.mjs">Copy</button></div>
+<pre><code>git clone https://github.com/SanctumQchain/sanctum &amp;&amp; cd sanctum &amp;&amp; npm install
+node --test test/qday.test.mjs
+
+<i># the drill itself: lib/qday.mjs</i></code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="vf-end">
+  <div class="wrap vf-end-in">
+    <div><h2>AI agents pay too.</h2><p>An agent that pays on a public chain publishes every supplier and every price it ever paid. Give it a sealed wallet with limits you set.</p></div>
+    <div class="vf-end-cta"><a class="btn solid" href="/agents">SANCTUM for agents</a><a class="btn" href="/wallet">Open a wallet</a></div>
+  </div>
+</section>
+
+</main>
+<footer class="foot"></footer>
+<script type="module" src="/js/qday.js?v=1"></script>
+</body>
+</html>
