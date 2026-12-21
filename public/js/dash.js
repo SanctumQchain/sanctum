@@ -541,15 +541,19 @@ function paintOvNet() {
     </div>`;
 }
 
+// what can be sent now; painted again after every sync, also while the visitor stays on the page after sending
+const spendNote = () => {
+  const { list, locked } = spendable(A), t = esc(tk(A));
+  return `Spendable ${amt(sum(list), A)} ${t}${locked.length ? ` · ${amt(sum(locked), A)} confirming` : ""} · fee ${amt(L.minFee(1, A), A, 6)} ${t} per started kilobyte`;
+};
 RENDER.send = (v) => {
-  const sp = spendable(A);
   const recent = [...new Map([...W.cache.sent].reverse().map((s) => [s.to, s])).values()].slice(0, 4);
   v.innerHTML = `<div class="grid two">
     ${card("New transfer", `
       ${CT.length ? `<div class="picks"><span class="cap">Contacts</span><div class="pick-row">${CT.slice(0, 8).map((c, i) => `<button class="pk" data-ct="${i}"><span class="avatar xs">${avatarSvg(c.address)}</span>${esc(c.name)}</button>`).join("")}</div></div>` : ""}
       <div class="field"><label>To address</label><textarea class="input" id="to" rows="3" spellcheck="false" placeholder="sancq1… or sanc1…">${esc(sendTo)}</textarea><span class="note" id="tonote"></span></div>
       <div class="field"><label>Amount</label><div class="amt-in"><input class="input" id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><span class="unit">${esc(tk(A))}</span><button class="btn sm" id="max" type="button">Max</button></div>
-        <span class="note">Spendable ${amt(sum(sp.list), A)} ${esc(tk(A))} · fee ${amt(L.minFee(1, A), A, 6)} ${esc(tk(A))} per started kilobyte</span></div>
+        <span class="note" id="spnote">${spendNote()}</span></div>
       <div class="send-go"><button class="btn solid" id="send">${IC.up}Sign and send</button></div>
       <div class="steps" id="steps"></div>`, "sendc")}
     <div class="col">
@@ -578,7 +582,7 @@ RENDER.send = (v) => {
     const st = $("#steps"), btn = $("#send");
     btn.disabled = true;
     st.innerHTML = "";
-    const step = (t, cls = "") => st.insertAdjacentHTML("beforeend", `<div class="sp ${cls}"><i></i>${t}</div>`);
+    const step = (t, cls = "") => st.insertAdjacentHTML("beforeend", `<div class="sp ${cls}"><i></i><span>${t}</span></div>`);
     try {
       const r = await send(toEl.value, $("#amt").value, A, (t) => step(esc(t)));
       step(`Sent ${amt(r.amount, A)} ${esc(tk(A))}. Transfer ${txLink(r.id)} is in the mempool and confirms with the next block.`, "ok");
@@ -1010,6 +1014,7 @@ onWallet((ev) => {
     paintSync(`in sync · ${num(chain.tip)}`, true);
     if (!ev.firstSync) for (const o of ev.fresh.slice(-3)) toast(`${o.cb ? "Mining reward" : "Received"} +${amt(o.v, o.a ?? 0)} ${tk(o.a ?? 0)}`);
     if (["overview", "activity", "receive"].includes(view)) rerender();
+    else if (view === "send" && $("#spnote")) $("#spnote").innerHTML = spendNote();
   }
   if (ev.type === "error") { paintSync("sync paused"); }
 });
