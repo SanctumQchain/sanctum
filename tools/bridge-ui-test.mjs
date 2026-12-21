@@ -1,7 +1,7 @@
 // The Bridge page in a real browser, no real money: anvil (Robinhood-like, chain id 4663) with the bridge contract
 // and mock USDG/SANCQ1, a fresh beta node with BRIDGE=1, and an injected EIP-1193 wallet backed by an anvil key.
 //   (cd contracts && forge build) && node tools/bridge-ui-test.mjs [shotsDir]
-// Flow: connect (double signature check) → bridge 150 USDG in → it arrives on SANCTUM → bridge 40 USDG back out →
+// Flow: connect (double signature check, password) → bridge 150 USDG in → it arrives on SANCTUM → bridge 40 USDG back out →
 // released on the EVM side.
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, readdirSync } from "node:fs";
@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { ethers } from "ethers";
 import puppeteer from "puppeteer-core";
 import * as L from "../lib/client.mjs";
+import { evmSeed, evmMessage, walletCode } from "../lib/evm-wallet.mjs";
 
 L.useNetwork("beta");
 const HERE = new URL("..", import.meta.url).pathname;
@@ -92,6 +93,16 @@ try {
   await page.goto(NODE + "/bridge", { waitUntil: "networkidle2" });
   await page.waitForSelector("#cn");
   await page.click("#cn");
+  await page.waitForSelector("#ew-p2", { timeout: 60_000 });
+  if (shots) await page.screenshot({ path: `${shots}/bridge-password.png`, fullPage: true });
+  const PW = "violet anchor mango drift pencil";
+  ok(!(await page.$("#ew-old")), "Mainnet Beta offers no wallet without a password");
+  await page.type("#ew-p", PW); await page.type("#ew-p2", PW);
+  await page.click("#ew-ok"); await page.click("#ew-go");
+  await page.waitForSelector(".ew-code");
+  const want = walletCode(L.bytesToHex(L.sha256(L.keysFromSeed(await evmSeed(await userW.signMessage(evmMessage(userW.address)), PW)).A.toBytes())).slice(0, 16));
+  ok((await page.$eval(".ew-code", (e) => e.textContent)) === want, `wallet code ${want}: the wallet of this account and password`);
+  await page.click("#ew-go");
   await page.waitForSelector("#dir", { timeout: 60_000 });
   ok(signs === 2, `connected: SANCTUM wallet made from the account's signature (asked ${signs}×, same both times)`);
   await page.waitForFunction(() => /On Robinhood Chain: 1,000/.test(document.querySelector("#have")?.textContent || ""), { timeout: 60_000 });

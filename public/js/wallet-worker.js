@@ -12,6 +12,14 @@ onmessage = async (e) => {
       keys = L.keysFromSeed(L.hexToBytes(m.seed));
       return reply({ ok: true, classic: keys.classic, quantum: keys.quantum, tag: L.bytesToHex(L.sha256(keys.A.toBytes())).slice(0, 16) });
     }
+    // the seed of a connected account's wallet: Argon2id (64 MiB) runs here, off the main thread
+    if (m.type === "evm-seed") {
+      const E = await import("/vendor/evm-wallet.js");
+      const seed = m.old ? E.evmSeedV1(m.sig) : await E.evmSeed(m.sig, m.pw);
+      const tag = L.bytesToHex(L.sha256(L.keysFromSeed(seed).A.toBytes())).slice(0, 16), hex = L.bytesToHex(seed);
+      seed.fill(0);
+      return reply({ ok: true, seed: hex, tag });
+    }
     if (!keys) throw new Error("wallet locked");
     if (m.type === "scan") return reply({ ok: true, found: L.scanBatch(keys, m.rows) });
     if (m.type === "build") {

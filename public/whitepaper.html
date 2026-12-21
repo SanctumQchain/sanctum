@@ -33,7 +33,7 @@
   </ol>
 
   <h2><small>3</small>Keys and addresses</h2>
-  <p>A wallet is a 32-byte seed. The spend scalar a, the view scalar b and an ML-KEM-768 key pair are derived from it with domain-separated SHA-512. The group is ristretto255; G is its base point and H a second generator obtained by hashing to the group, so its discrete logarithm with respect to G is unknown.</p>
+  <p>A wallet is a 32-byte seed. The spend scalar a, the view scalar b and an ML-KEM-768 key pair are derived from it with domain-separated SHA-512. The group is ristretto255; G is its base point and H a second generator obtained by hashing to the group, so its discrete logarithm with respect to G is unknown. For a connected EVM account the seed is a hash of that account's deterministic signature and of Argon2id(password, salted with the signature), so the EVM key alone, however it was obtained, does not give the seed.</p>
   <p>A quantum address encodes A = a·G, B = b·G and the 1,184-byte ML-KEM public key. A classic address encodes only A and B and exists for compatibility and shorter strings; payments to it are private today but not sealed against Q-day.</p>
 
   <h2><small>4</small>Outputs</h2>

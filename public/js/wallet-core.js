@@ -17,7 +17,7 @@ let seq = 0;
 const pending = new Map();
 worker.onmessage = (e) => { const p = pending.get(e.data.id); if (p) { pending.delete(e.data.id); e.data.ok ? p.res(e.data) : p.rej(new Error(e.data.error)); } };
 worker.onerror = (e) => { e.preventDefault?.(); for (const [id, p] of pending) { pending.delete(id); p.rej(new Error(e.message || "wallet worker failed")); } };
-const call = (msg) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); worker.postMessage({ ...msg, id }); });
+export const call = (msg) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); worker.postMessage({ ...msg, id }); });
 
 // ---------- password vault (PBKDF2 + AES-GCM, WebCrypto) ----------
 const b64 = (u8) => btoa(String.fromCharCode(...u8));

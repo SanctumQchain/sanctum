@@ -164,3 +164,19 @@ tr.new td { animation: flash 1.6s ease; }
 .page-head .side .search { width: min(460px, 100%); margin-top: 6px; }
 .page-head .side .note { text-align: right; }
 @media (max-width: 900px) { .page-head .side { width: 100%; } .page-head .side .search { width: 100%; } .page-head .side .note { text-align: left; } }
+/* connected wallet: signature + password (dashboard and bridge) */
+form#ew-f { display: grid; gap: 14px; }
+.ew-pw { position: relative; }
+.ew-pw .input { padding-right: 50px; }
+.ew-eye { position: absolute; right: 6px; top: 6px; width: 36px; height: 36px; display: grid; place-items: center; background: none; border: 0; border-radius: 10px; color: var(--steel); cursor: pointer; transition: color .2s; }
+.ew-eye:hover, .ew-eye.on { color: var(--hi); }
+.ew-sug { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ew-sug code { flex: 1 1 220px; min-width: 0; padding: 10px 14px; border: 1px dashed var(--line2); border-radius: 12px; font: 400 13px/1.5 var(--mono); color: var(--ice); overflow-wrap: anywhere; user-select: all; }
+.ew-sug [hidden], .ew-link[hidden] { display: none; }
+.ew-nb { white-space: nowrap; }
+#ew-go:focus-visible, #ew-back:focus-visible, #ew-again:focus-visible, .ew-eye:focus-visible, .ew-link:focus-visible { outline: 1px solid var(--hi); outline-offset: 3px; }
+.ew-link { justify-self: start; background: none; border: 0; padding: 6px 0; color: var(--steel); font: 400 12px/1.5 var(--mono); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ew-link:hover { color: var(--ice); }
+.ew-code { font: 500 clamp(34px, 6vw, 52px)/1.1 var(--mono); letter-spacing: .06em; color: transparent; background: linear-gradient(180deg, #fff 8%, #b9bcc4 46%, #6d7079 54%, #e9eaee 92%); -webkit-background-clip: text; background-clip: text; }
+.ew-row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--line); font: 400 12px/1.4 var(--mono); color: var(--fog); }
+.ew-row b { font: 500 18px/1.2 var(--mono); letter-spacing: .08em; color: var(--head, var(--ice)); }

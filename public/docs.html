@@ -38,7 +38,7 @@
     <section id="start">
       <h2><small>02 · Quick start</small>From nothing to a private payment</h2>
       <ol>
-        <li>Open the <a class="ac" href="/wallet">wallet</a> and create a wallet. Write down the 24 words and pick a password for this browser.</li>
+        <li>Open the <a class="ac" href="/wallet">wallet</a> and create a wallet. Write down the 24 words and pick a password for this browser. Or open the <a class="ac" href="/dashboard">app</a> and connect MetaMask, Rabby or OKX: that wallet is made from a signature of your account and a password you choose.</li>
         <li class="only-t">Open the <b>Faucet</b> tab and request tSANCQ1. The coins arrive after the next block.</li>
         <li class="only-b">Open the <a class="ac" href="/bridge">bridge</a>, connect the Robinhood Chain wallet that holds $SANCQ1 or USDG and lock an amount. It arrives at your address as a sealed output, less the SANCTUM network fee.</li>
         <li>Wait about five minutes. New outputs can sit in a ring once they have 10 confirmations.</li>
@@ -178,6 +178,7 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
         <tr><td>no inflation</td><td>sound</td><td>needs Perigee: binding of commitments rests on discrete log</td></tr>
       </table>
       <p>Put plainly: a future quantum computer could tell which of the sixteen ring members a recorded input really spent, and in principle forge new spends. It could not tell who received a payment sent to a <code>sancq1</code> address, or how much. Perigee moves spend proofs to hash-based constructions to close the first two gaps.</p>
+      <p><b>Wallets of a connected account.</b> An EVM account shows its public key with its first transaction, and a quantum computer could compute the private key from it. A wallet made from that account's signature alone would open with it. So the seed takes two things: the signature and a password that never leaves your browser and is on no chain. The password goes through Argon2id (64 MiB, 3 passes, 4 lanes), salted with the signature, and every guess costs that much again. What is left to attack is the password, so take the suggested one or something as long. Nobody can reset it. A wallet made from 24 words does not depend on any EVM account.</p>
       <div class="callout">The code is new and has not been audited. <span class="only-t">Treat the testnet as an experiment.</span><span class="only-b">Treat Mainnet Beta as a beta and keep amounts small.</span></div>
     </section>
 

@@ -69,6 +69,7 @@ function that takes locked funds. `/bridge` is the page.
 (cd contracts && forge test --match-contract Fork --fork-url https://robinhood-rpc.publicnode.com)   # real USDG
 node tools/bridge-e2e.mjs                                                      # anvil + node, both directions, restart
 node tools/bridge-ui-test.mjs                                                  # the /bridge page with an injected wallet
+node tools/evm-wallet-ui-test.mjs                                              # connected wallet: signature + password, every path
 ```
 
 Bridge environment: `BRIDGE_RPC`, `BRIDGE_CONTRACT`, `BRIDGE_START_BLOCK`, `BRIDGE_TOKENS` (comma list),

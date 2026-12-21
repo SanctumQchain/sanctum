@@ -1,8 +1,8 @@
 // SANCTUM Bridge page. Robinhood side: the visitor's own wallet (EIP-1193) signs approve + lock. SANCTUM side: a wallet
-// derived from one signature of that same Robinhood account (no extra words to keep), built and signed in the
-// wallet worker. The node's bridge service pays deposits out on SANCTUM and releases withdrawals on Robinhood Chain.
+// made from a signature of that same Robinhood account plus a password, built and signed in the wallet worker. The node's bridge service pays deposits out on SANCTUM and releases withdrawals on Robinhood Chain.
 import { $, $$, api, esc, num, short, copy } from "/js/common.js";
 import * as L from "/vendor/sanctum.js";
+import { openEvmWallet, walletCode } from "/js/evm-wallet.js";
 
 const app = $("#app");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -70,7 +70,7 @@ async function boot() {
 function connectScreen() {
   const has = !!eth();
   app.innerHTML = `<div class="gate">${tick}<span class="cap">Step 1 · connect</span><h2 class="h-m">Connect your Robinhood Chain wallet.</h2>
-    <p class="body">${has ? "Your SANCTUM wallet is made from one signature of this account, so there are no extra words to keep. Signing sends nothing and costs nothing." : "This browser has no wallet. Install one that supports Robinhood Chain (for example MetaMask or Rabby), then reload."}</p>
+    <p class="body">${has ? "Your SANCTUM wallet is made from a signature of this account and a password only you know. Signing sends nothing and costs nothing." : "This browser has no wallet. Install one that supports Robinhood Chain (for example MetaMask or Rabby), then reload."}</p>
     <div class="btns"><button class="btn solid" id="cn" ${has ? "" : "disabled"}>Connect wallet</button></div><p class="note" id="msg"></p></div>`;
   if (has) $("#cn").onclick = connect;
 }
@@ -85,32 +85,17 @@ async function ensureChain() {
   }
 }
 
-const MESSAGE = (a) => `SANCTUM wallet\n\nSign to open the SANCTUM wallet that belongs to this Robinhood Chain account. Signing sends nothing and costs nothing.\n\nAccount: ${a.toLowerCase()}`;
-async function signSeed() {
-  const hexMsg = "0x" + L.bytesToHex(L.utf8(MESSAGE(S.evm)));
-  const sig = await eth().request({ method: "personal_sign", params: [hexMsg, S.evm] });
-  return L.sha256(L.concat(L.utf8("sanctum/evm-wallet/v1"), L.hexToBytes(String(sig).replace(/^0x/, ""))));
-}
-
 async function connect() {
   const msg = $("#msg");
   try {
     msg.className = "note"; msg.textContent = "waiting for the wallet…";
     [S.evm] = await eth().request({ method: "eth_requestAccounts" });
     await ensureChain();
-    msg.textContent = "sign once to open your SANCTUM wallet…";
-    let seed = await signSeed();
-    // some wallets (smart accounts, some hardware) sign differently every time; a wallet made from such a signature
-    // could never be opened again, so the first time on this browser the signature is asked twice and compared
-    const okKey = `sanctum.evm.ok.${S.evm.toLowerCase()}`;
-    if (!store.get(okKey)) {
-      msg.textContent = "sign once more to confirm this wallet signs the same way every time…";
-      const again = await signSeed();
-      if (L.bytesToHex(again) !== L.bytesToHex(seed)) throw new Error("This wallet gives a different signature each time, so it cannot open a SANCTUM wallet. Use the Wallet page with 24 words instead.");
-      store.set(okKey, true);
-    }
-    const r = await call({ type: "init", seed: L.bytesToHex(seed), network: S.st.network });
-    seed.fill(0);
+    const got = await openEvmWallet({ eth: eth(), account: S.evm, call, say: (t) => { msg.textContent = t; },
+      shell: (html) => { app.innerHTML = `<div class="gate">${tick}${html}</div>`; return app.firstElementChild; } });
+    if (!got) return connectScreen();
+    const r = await call({ type: "init", seed: got.seed, network: S.st.network });
+    got.seed = "";
     S.W = { quantum: r.quantum, tag: r.tag };
     S.W.key = `sanctum.cache.${L.PARAMS.profile}.${r.tag}`;
     S.W.cache = store.get(S.W.key) || { scanned: 0, outs: [] };
@@ -119,7 +104,10 @@ async function connect() {
     dashboard();
     await refresh();
     S.timer = setInterval(refresh, 5000);
-  } catch (e) { msg.className = "note err"; msg.textContent = e.message || String(e); }
+  } catch (e) {
+    if (!msg.isConnected) return; // the wallet is open: refresh() reports its own trouble
+    msg.className = "note err"; msg.textContent = e?.code === 4001 ? "Request declined in the wallet." : e.message || String(e);
+  }
 }
 
 // ---------- dashboard ----------
@@ -223,6 +211,7 @@ function accounts() {
   const rows = [
     ["Robinhood", `<span class="mono">${esc(short(S.evm, 10, 8))}</span>`],
     ["SANCTUM", `<span class="mono">${esc(short(S.W.quantum, 12, 8))}</span> <button class="btn sm" id="cpq" style="margin-left:6px">Copy</button>`],
+    ["Wallet code", `<span class="mono">${esc(walletCode(S.W.tag))}</span>`],
     ...S.cfg.tokens.map((t) => { const s = chainSpendable(t.asset); return [`${t.symbol}`, `${units(rhBal.get(t.token) ?? 0n, t.decimals, 4)} on Robinhood · ${L.fmtAsset(s.sum + s.soon, t.asset, 4)} on SANCTUM`]; }),
   ];
   $("#acc").innerHTML = rows.map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join("");

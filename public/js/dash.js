@@ -1,7 +1,8 @@
 // SANCTUM dashboard: one page for the whole wallet. Overview, send, receive, activity, mining, faucet, contacts,
 // a profile (name, photo, cover, bio) and security. Keys, profile and contacts never leave this browser.
 import { $, $$, api, esc, num, short, ago, hashrate, toast, copy, onChain, net as netInfo } from "/js/common.js";
-import { L, W, chain, store, VAULT, seal, unseal, hasVault, openSeed, sync, spendable, sum, maxSendable, send, drip, changePassword, revealWords, onWallet, tk, amt } from "/js/wallet-core.js";
+import { L, W, chain, store, VAULT, seal, unseal, hasVault, openSeed, sync, spendable, sum, maxSendable, send, drip, changePassword, revealWords, onWallet, tk, amt, call } from "/js/wallet-core.js";
+import { openEvmWallet, signOnce, forgetEvm, walletCode, pwField, bindEyes } from "/js/evm-wallet.js";
 import { DEFS, GL, IC, avatarSvg, coverSvg, COVERS } from "/js/dash-art.js?v=7";
 import { qrcode } from "/vendor/qr.js";
 
@@ -91,13 +92,6 @@ const walletList = () => {
   return list;
 };
 const wIcon = (info) => (safeIcon(info?.icon) ? `<img src="${esc(safeIcon(info.icon))}" alt="">` : GL.wallet);
-// same message and derivation as the Bridge page: one account opens the same SANCTUM wallet in both places
-const MESSAGE = (a) => `SANCTUM wallet\n\nSign to open the SANCTUM wallet that belongs to this Robinhood Chain account. Signing sends nothing and costs nothing.\n\nAccount: ${a.toLowerCase()}`;
-async function signSeed(eth, acct) {
-  const hexMsg = "0x" + L.bytesToHex(L.utf8(MESSAGE(acct)));
-  const sig = await eth.request({ method: "personal_sign", params: [hexMsg, acct] });
-  return L.sha256(L.concat(L.utf8("sanctum/evm-wallet/v1"), L.hexToBytes(String(sig).replace(/^0x/, ""))));
-}
 const walletErr = (e) => (e?.code === 4001 ? "Request declined in the wallet." : e?.code === -32002 ? "The wallet already has a request open. Check its window." : e?.message || String(e));
 
 function gate() {
@@ -113,7 +107,7 @@ function chooser() {
   gateShell(`<span class="cap">Open your SANCTUM wallet</span>
     <h2>Choose how to get in.</h2>
     <div class="ways">
-      <button class="way primary" id="cw"><span class="w-ic">${GL.wallet}</span><span class="w-tx"><b>Connect wallet</b><small>MetaMask, Rabby, OKX and others. Sign once; no 24 words to write down.</small></span><span class="w-icons" id="wicons">${found.slice(0, 3).map((w) => safeIcon(w.info.icon) ? `<img src="${esc(safeIcon(w.info.icon))}" alt="">` : "").join("")}</span>${IC.arrow}</button>
+      <button class="way primary" id="cw"><span class="w-ic">${GL.wallet}</span><span class="w-tx"><b>Connect wallet</b><small>MetaMask, Rabby, OKX and others. A signature and a password, no 24 words.</small></span><span class="w-icons" id="wicons">${found.slice(0, 3).map((w) => safeIcon(w.info.icon) ? `<img src="${esc(safeIcon(w.info.icon))}" alt="">` : "").join("")}</span>${IC.arrow}</button>
       ${hasVault() ? `<button class="way" id="ul"><span class="w-ic">${GL.lock}</span><span class="w-tx"><b>Unlock the wallet saved here</b><small>Made or restored in this browser, opened with its password.</small></span><span></span>${IC.arrow}</button>` : ""}
       <button class="way" id="mk"><span class="w-ic">${GL.key}</span><span class="w-tx"><b>Create a SANCTUM wallet</b><small>24 words made in this browser. The most private way in.</small></span><span></span>${IC.arrow}</button>
       <button class="way" id="rs"><span class="w-ic">${GL.restore}</span><span class="w-tx"><b>Restore</b><small>Bring a wallet back with its 24 words or a backup file.</small></span><span></span>${IC.arrow}</button>
@@ -129,7 +123,7 @@ function connectScreen() {
   askWallets();
   gateShell(`<span class="cap">Connect wallet</span>
     <h2>Pick your wallet.</h2>
-    <p class="g-p">Your SANCTUM wallet is made from one signature of this account: no password, no 24 words. Signing sends nothing and costs nothing. The same account opens the same SANCTUM wallet here and on the Bridge.</p>
+    <p class="g-p">Your SANCTUM wallet is made from a signature of this account and a password only you know. Signing sends nothing and costs nothing. The same account and password open the same wallet here and on the Bridge.</p>
     <div class="ways" id="wlist"></div>
     <p class="note" id="msg"></p>
     <div class="g-btns"><button class="btn" id="back">Back</button></div>`);
@@ -158,7 +152,7 @@ function continueScreen(link) {
   askWallets();
   gateShell(`<span class="cap">Welcome back</span>
     <h2>Continue with your wallet.</h2>
-    <p class="g-p">Sign once more to open the SANCTUM wallet of this account. Nothing was kept in this browser.</p>
+    <p class="g-p">Sign, then type your SANCTUM password, to open the wallet of this account. Neither was kept in this browser.</p>
     <div class="ways"><button class="way primary" id="cont"><span class="w-ic">${link.icon ? `<img src="${esc(link.icon)}" alt="">` : GL.wallet}</span><span class="w-tx"><b>${esc(link.name || "Browser wallet")}</b><small>${esc(short(link.account, 8, 6))}</small></span><span></span>${IC.arrow}</button></div>
     <p class="note" id="msg"></p>
     <div class="g-btns"><button class="btn" id="other">Other ways in</button></div>`);
@@ -179,27 +173,20 @@ async function connectWith(eth, info) {
     say("Waiting for the wallet…");
     const [acct] = await eth.request({ method: "eth_requestAccounts" });
     if (!acct) throw new Error("The wallet shared no account.");
-    say("Sign once to open your SANCTUM wallet. It sends nothing and costs nothing.");
-    const seed = await signSeed(eth, acct);
-    // smart and passkey accounts sign differently every time; a wallet made from such a signature could never be opened
-    // again, so the first time on this browser the signature is asked twice and compared (same check as the Bridge)
-    const okKey = `sanctum.evm.ok.${acct.toLowerCase()}`;
-    if (!store.get(okKey)) {
-      say("Sign once more: this checks that the wallet signs the same way every time.");
-      const again = await signSeed(eth, acct);
-      const same = L.bytesToHex(again) === L.bytesToHex(seed);
-      again.fill(0);
-      if (!same) { seed.fill(0); throw new Error("This wallet signs differently each time (smart and passkey accounts do), so it cannot open a SANCTUM wallet. Use MetaMask, Rabby or OKX, or create a SANCTUM wallet."); }
-      store.set(okKey, true);
-    }
+    connectOpen = false;
+    const got = await openEvmWallet({ eth, account: acct, call, say, allowOld: !NET0.beta, shell: (html) => { gateShell(html); return $("#gxp"); } });
+    if (!got) return chooser();
+    const seed = L.hexToBytes(got.seed);
+    got.seed = "";
     const name = info?.name || "Browser wallet", icon = safeIcon(info?.icon), rdns = info?.rdns || "";
-    LINKED = { account: acct.toLowerCase(), name, icon, rdns, eth };
+    LINKED = { account: acct.toLowerCase(), name, icon, rdns, eth, old: got.old };
     store.set(LINK, { account: LINKED.account, name, icon, rdns });
     store.set(LAST, "evm");
     eth.on?.("accountsChanged", (a) => { if (W.open && String(a?.[0] || "").toLowerCase() !== LINKED.account) lock(); });
-    connectOpen = false;
     await enter(seed);
   } catch (e) {
+    if (!msg?.isConnected) { connectScreen(); $("#msg").className = "note err"; $("#msg").textContent = walletErr(e); return; }
+    connectOpen = !!$("#wlist");
     say(walletErr(e), "note err");
     $$(".way").forEach((b) => (b.disabled = false));
   }
@@ -514,7 +501,7 @@ RENDER.overview = (v, refresh) => {
   paintOvNet();
   const checks = LINKED ? [
     [true, `Opens with ${LINKED.name}`, short(LINKED.account, 6, 4)],
-    [true, "Nothing stored in this browser", "no password, no seed"],
+    LINKED.old ? [false, "Older test wallet", "no password, see Security"] : [true, "Signature + password", `wallet code ${walletCode(W.tag)}`],
   ] : [
     [PF.backedUp, "24 words written down", PF.backedUp ? "confirmed" : "not confirmed yet"],
     [true, "Password locks this browser", "PBKDF2 + AES-GCM"],
@@ -904,34 +891,49 @@ RENDER.security = (v) => {
 };
 
 function securityLinked(v) {
+  const old = LINKED.old, name = esc(LINKED.name);
   v.innerHTML = `<div class="grid two sc">
     <div class="col">
-      ${card("Connected wallet", `<div class="lk-card"><span class="w-ic">${LINKED.icon ? `<img src="${esc(LINKED.icon)}" alt="">` : GL.wallet}</span><span><b>${esc(LINKED.name)}</b><code>${esc(LINKED.account)}</code></span></div>
-        <ul class="tips"><li>This SANCTUM wallet is made from one signature of that account. Nothing is kept in this browser: no password, no seed.</li><li>The same account opens the same SANCTUM wallet on any device, here and on the Bridge.</li><li>Only sign the SANCTUM wallet message on the official SANCTUM site. Anyone holding that signature can open this wallet.</li></ul>`)}
-      ${card("Recovery words", `<p class="body">You can also write this wallet down as 24 words, for example to open it without ${esc(LINKED.name)}. Your wallet asks for the same signature again to show them.</p>
-        <div class="btn-row"><button class="btn sm solid" id="lkw">${IC.eye}Sign to show 24 words</button></div><div id="wout"></div>`)}
+      ${card("Connected wallet", `<div class="lk-card"><span class="w-ic">${LINKED.icon ? `<img src="${esc(LINKED.icon)}" alt="">` : GL.wallet}</span><span><b>${name}</b><code>${esc(LINKED.account)}</code></span></div>
+        <div class="ew-row"><span>Wallet code</span><b>${esc(walletCode(W.tag))}</b></div>
+        ${old ? `<p class="note warn">This is an older test wallet, made from the signature alone. Anyone holding that account's key, today or after it is broken, can open it. Lock the app, connect again and choose a password: you get a new wallet, and you can send these coins to it.</p>`
+        : `<ul class="tips"><li>This SANCTUM wallet is made from a signature of that account and your SANCTUM password. Neither is stored in this browser, and nobody can reset the password.</li><li>The same account and password open the same wallet on any device, here and on the Bridge. The same wallet code means the password was typed right.</li><li>Sign the SANCTUM message and type this password only on the official SANCTUM site.</li></ul>`}`)}
+      ${card("Recovery words", `<p class="body">You can also write this wallet down as 24 words, for example to open it without ${name}. The words alone open the wallet, so keep them off this computer.</p>
+        ${old ? "" : `<form id="lkf" style="margin-top:14px"><input type="text" name="username" autocomplete="username" value="${esc(LINKED.account)}" hidden>${pwField("lkp", "SANCTUM password", "current-password")}</form>`}
+        <div class="btn-row"><button class="btn sm solid" id="lkw"${old ? "" : ` type="submit" form="lkf"`}>${IC.eye}Sign to show 24 words</button></div><div id="wout"></div>`)}
     </div>
     <div class="col">
       ${card("Auto-lock", `<p class="body">Lock the app after a quiet spell.</p>
         <div class="seg wide">${[0, 5, 15, 30, 60].map((m) => `<button data-al="${m}" class="${(PF.autolock || 0) === m ? "on" : ""}">${m ? m + " min" : "Off"}</button>`).join("")}</div>`)}
-      ${card("This browser", `<p class="body">Disconnect forgets which wallet you used here. The coins stay on chain and the same account opens them again.</p>
+      ${card("This browser", `<p class="body">Disconnect forgets which account you used here. The coins stay on chain; the same account${old ? "" : " and password"} open them again.</p>
         <label class="check"><input type="checkbox" id="rmall"> Also remove the profile, contacts and settings</label>
         <div class="btn-row"><button class="btn sm danger" id="dc">${IC.close}Disconnect</button><button class="btn sm" id="lk2">${GL.lock}Lock now</button></div>`, "danger-c")}
     </div>
   </div>`;
-  $("#lkw").onclick = async () => {
+  bindEyes(v);
+  const show = async (e) => {
+    e?.preventDefault();
+    const b = $("#lkw");
+    if (!old && !$("#lkp").value) { toast("Type your SANCTUM password first."); return $("#lkp").focus(); }
+    b.disabled = true;
     try {
-      const seed = await signSeed(LINKED.eth, LINKED.account);
-      const w = L.seedToWords(seed).split(" ");
-      seed.fill(0);
+      const sig = await signOnce(LINKED.eth, LINKED.account);
+      const r = await call({ type: "evm-seed", sig, ...(old ? { old: true } : { pw: $("#lkp").value }) });
+      if (r.tag !== W.tag) throw new Error("Wrong password.");
+      const seed = L.hexToBytes(r.seed), w = L.seedToWords(seed).split(" ");
+      seed.fill(0); r.seed = "";
+      if (!old) $("#lkp").value = "";
       $("#wout").innerHTML = `<div class="words24 sc-words">${w.map((x, i) => `<span><i>${i + 1}</i>${esc(x)}</span>`).join("")}</div><div class="btn-row"><button class="btn sm" id="whide">Hide</button></div>`;
       $("#whide").onclick = () => ($("#wout").innerHTML = "");
-    } catch (e) { toast(walletErr(e)); }
+    } catch (err) { toast(walletErr(err)); }
+    b.disabled = false;
   };
+  if (old) $("#lkw").onclick = show;
+  else $("#lkf").onsubmit = show;
   $$("[data-al]").forEach((b) => (b.onclick = () => { PF.autolock = +b.dataset.al; saveF(); $$("[data-al]").forEach((x) => x.classList.toggle("on", x === b)); toast(PF.autolock ? `Auto-lock after ${PF.autolock} min` : "Auto-lock off"); }));
   $("#lk2").onclick = lock;
   $("#dc").onclick = () => {
-    store.del(LINK); store.del(LAST);
+    store.del(LINK); store.del(LAST); forgetEvm(LINKED.account);
     if ($("#rmall").checked) { store.del(kP()); store.del(kC()); store.del(kF()); store.del(W.ckey); }
     location.hash = ""; location.reload();
   };
