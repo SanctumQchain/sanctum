@@ -42,8 +42,9 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
   const ipOf = (req) => (trustProxy && req.headers["x-forwarded-for"]?.split(",")[0].trim()) || req.socket.remoteAddress || "?";
   const lim = { tx: limiter(30), job: limiter(120), submit: limiter(240), faucet: limiter(6), block: limiter(120) };
   const jobs = new Map(); // id -> { tpl, at }
-  const faucetLog = new Map(); // address|ip -> unix time
-  const FAUCET_COOLDOWN = 12 * 3600;
+  const faucetLog = new Map(); // address:asset -> unix time
+  const faucetIps = new Map(); // ip:asset -> unix times
+  const FAUCET_COOLDOWN = 12 * 3600, FAUCET_PER_IP = 10; // offices, homes and phone carriers share one internet address
   const sse = new Set();
 
   setInterval(() => {
@@ -281,12 +282,13 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
         const key = decodeAddress(address).A.toHex() + ":" + asset;
         const now = Math.floor(Date.now() / 1000);
         const loopback = !isPublic && /^(127\.|::1$|::ffff:127\.)/.test(ip);
-        for (const k of loopback ? [key] : [key, ip + ":" + asset]) {
-          const last = faucetLog.get(k);
-          if (last && now - last < FAUCET_COOLDOWN) return send(res, 429, { error: `faucet already used, try again in ${Math.ceil((FAUCET_COOLDOWN - (now - last)) / 3600)} h` }), true;
-        }
+        const wait = (since) => `${Math.ceil((FAUCET_COOLDOWN - (now - since)) / 3600)} h`;
+        const last = faucetLog.get(key), ipKey = ip + ":" + asset;
+        const near = (faucetIps.get(ipKey) || []).filter((t) => now - t < FAUCET_COOLDOWN);
+        if (last && now - last < FAUCET_COOLDOWN) return send(res, 429, { error: `this address already took test coins, try again in ${wait(last)}` }), true;
+        if (!loopback && near.length >= FAUCET_PER_IP) return send(res, 429, { error: `${FAUCET_PER_IP} wallets on this internet connection already took test coins, try again in ${wait(near[0])}` }), true;
         const r = faucet.send(address, amount, asset);
-        faucetLog.set(key, now); faucetLog.set(ip + ":" + asset, now);
+        faucetLog.set(key, now); faucetIps.set(ipKey, [...near, now]);
         log(`[faucet] ${fmtAsset(amount, asset)} ${assetInfo(asset).ticker} → ${address.slice(0, 14)}… tx ${r.id.slice(0, 12)}`);
         return send(res, 200, { ok: true, ...r, amount, asset, ticker: assetInfo(asset).ticker }), true;
       }

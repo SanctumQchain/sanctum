@@ -672,10 +672,11 @@ RENDER.faucet = (v) => {
       <p class="note" id="dripmsg">${wait > 0 ? "This browser asked recently. The faucet allows one request per address every 12 hours." : "Paid to your quantum address from coins the node mined itself."}</p>
     </div>`, "fzc")}
     <div class="col">
-      ${card("Reserve", `<div class="n-grid one"><div><span>Faucet balance</span><b>${amt(net?.faucet?.unlocked || 0, 0, 0)} ${esc(tk(0))}</b></div><div><span>Still maturing</span><b>${amt(net?.faucet?.locked || 0, 0, 0)} ${esc(tk(0))}</b></div><div><span>Limit</span><b>1 per address / 12 h</b></div></div>`)}
+      ${card("Reserve", `<div class="n-grid one"><div><span>Faucet balance</span><b id="fzfree">…</b></div><div><span>Still maturing</span><b id="fzlock">…</b></div><div><span>Limit</span><b>1 per address / 12 h</b></div></div>`)}
       ${card("What tSANCQ1 is", `<ul class="tips"><li>Test coins on the SANCTUM testnet. They have no value and never become $SANCQ1.</li><li>Use them to try sealed transfers, contacts and the explorer's in-browser verification.</li><li>Coins from the faucet spend after ${L.PARAMS.maturity} confirmations.</li></ul>`)}
     </div>
   </div>`;
+  paintFaucet();
   $("#drip").onclick = async () => {
     const b = $("#drip"), m = $("#dripmsg");
     b.disabled = true;
@@ -687,10 +688,18 @@ RENDER.faucet = (v) => {
       b.textContent = "Requested";
     } catch (e) {
       m.textContent = e.message; m.className = "note err";
-      if (/12 h|hour|wait|recent/i.test(e.message)) { PF.drips = { ...(PF.drips || {}), [a]: Date.now() }; saveF(); } else b.disabled = false;
+      const h = /this address already/i.test(e.message) && Number(/in (\d+) h/.exec(e.message)?.[1] || 12);
+      if (h) { PF.drips = { ...(PF.drips || {}), [a]: Date.now() - (12 - h) * 3600e3 }; saveF(); } else b.disabled = false;
     }
   };
 };
+// the reserve arrives with the network numbers, which can come after the page is drawn
+function paintFaucet() {
+  const f = net?.faucet, el = $("#fzfree");
+  if (!f || !el) return;
+  el.textContent = `${amt(f.unlocked, 0, 0)} ${tk(0)}`;
+  $("#fzlock").textContent = `${amt(f.locked, 0, 0)} ${tk(0)}`;
+}
 const fmtWait = (ms) => { const m = Math.ceil(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
 
 let ctEdit = -1, ctQuery = "";
@@ -954,6 +963,7 @@ function paintNet() {
   if (!net) return;
   const rb = $("#rblock");
   if (rb) { countTo(rb, num(net.height)); $("#rhash").textContent = `${hashrate(net.hashrate)} · ${(Number(net.avgBlockTime) || 30).toFixed(0)}s blocks`; }
+  paintFaucet();
 }
 onChain((ev) => {
   if (ev.stats) { net = ev.stats; if (!W.open) paintGateNet(); else { paintNet(); if (view === "overview") paintOvNet(); } }
