@@ -2,7 +2,7 @@
 
 # SANCTUM
 
-Private proof-of-work chain. Sealed now, sealed after Q-day.
+**A private chain whose payments stay sealed even after quantum computers arrive.**
 
 [Website](https://sanctumchain.network) · [X](https://x.com/sanctum_chain) · [Telegram](https://t.me/sanctumchain) · Testnet
 
