@@ -125,7 +125,7 @@ function footer() {
     <div class="f-top">
       <div class="f-brand">
         <a class="logo" href="/" style="font-size:30px">${MARK(40)}<span>sanctum</span></a>
-        <p class="f-tag">A private proof-of-work chain. Receivers and amounts sealed with lattices from the first block.</p>
+        <p class="f-tag">A private chain whose payments stay sealed even after quantum computers arrive.</p>
         <div class="fca">${caChip()}</div>
       </div>
       <div class="cols">

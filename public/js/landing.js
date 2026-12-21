@@ -756,7 +756,8 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
       const nx = r ? (r.left + r.width / 2 - W / 2) * upp : -3, ny = r ? (H / 2 - (r.top + r.height / 2)) * upp : 3.4;
       const ns = r ? (LOGO.s * r.height * upp) / LOGO.frame : 0.05;
       const g = clamp(f / 0.9), ey = smooth(0, 0.92, g), ex = smooth(0.06, 1, g), er = smooth(0, 1, g); // lands at 0.9, then the flat logo fades in over it
-      const x = lerp(0, nx, ex), y = lerp(Math.sin(t * 0.8) * 0.12 + 0.2, ny, ey);
+      const lift = W <= 900 && H <= 720 ? 46 * upp : 0; // short phones: clear of the contract address below it
+      const x = lerp(0, nx, ex), y = lerp(Math.sin(t * 0.8) * 0.12 + 0.2 + lift, ny, ey);
       s1.position.set(x, y, 0);
       s1.scale.setScalar(fitK * Math.pow(ns / fitK, er));
       // the spin, pulled onto the nearest front face just before it lands; then the logo's angle, and near

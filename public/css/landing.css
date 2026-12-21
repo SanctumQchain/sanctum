@@ -13,7 +13,7 @@ section { position: relative; }
 .gl-fallback img { width: min(46vh, 60vw); height: auto; }
 .hvig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 62% at 50% 44%, transparent 45%, rgba(4, 5, 7, .72) 100%), linear-gradient(180deg, rgba(4, 5, 7, .55) 0%, transparent 22%, transparent 62%, rgba(4, 5, 7, .92) 100%); }
 .hfoot { position: absolute; left: 0; right: 0; bottom: 92px; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 0 max(24px, 7vw); }
-.hfoot h1 { font: 300 clamp(18px, 1.9vw, 26px)/1.2 var(--display); color: var(--fog); letter-spacing: -.01em; }
+.hfoot h1 { font: 300 clamp(19px, 1.9vw, 27px)/1.25 var(--display); color: var(--fog); letter-spacing: -.01em; max-width: 21em; text-wrap: balance; }
 .hfoot h1 b { font-weight: 400; color: var(--ice); }
 .hl { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; }
 .hca .ca { background: rgba(4, 5, 7, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-color: rgba(230, 231, 235, .28); padding: 9px 9px 9px 16px; font-size: 12.5px; }
@@ -285,6 +285,12 @@ body.dock header.top .logo span { opacity: var(--dt, 0); transform: translateX(c
   .rail.in .rail-line i { height: var(--fill-v, 52%); }
   .rp { padding-top: 0; }
   .rp-dot { left: -46px; top: 2px; }
+}
+/* phones: the bolt can stand behind the contract address, which must stay readable over it */
+@media (max-width: 900px) { .hca .ca { background: rgba(4, 5, 7, .9); } }
+@media (max-width: 900px) and (max-height: 720px) {
+  .hfoot { bottom: 24px; gap: 16px; }
+  .hl { gap: 12px; }
 }
 @media (max-width: 600px) {
   .prog { display: none; }
