@@ -53,7 +53,7 @@ try {
 
   writeFileSync(join(tmp, "operator.key"), KEYS.operator);
   await new Promise((res, rej) => {
-    const g = spawn(process.execPath, ["tools/genesis.mjs", "beta", "--to", "bridge", "--sanc", "1000000", "--usdg", "1000000", "--split", "32", "--out", join(tmp, "genesis.json")],
+    const g = spawn(process.execPath, ["tools/genesis.mjs", "beta", "--to", "bridge", "--sanc", "1000000", "--usdg", "1000000", "--split", "32", "--block-time", "3", "--difficulty", "600", "--out", join(tmp, "genesis.json")],
       { cwd: HERE, env: { ...process.env, BRIDGE_SEED_FILE: join(tmp, "bridge.seed") }, stdio: "ignore" });
     g.on("exit", (c) => (c ? rej(new Error("genesis failed")) : res()));
   });
