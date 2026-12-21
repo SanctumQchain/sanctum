@@ -10,6 +10,7 @@ const root = $("#root");
 document.body.insertAdjacentHTML("afterbegin", DEFS);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const LOGO = `<img class="mk-img" src="/img/mark.webp?v=9" width="28" height="28" alt="" draggable="false"><span>sanctum</span>`;
+let syncState = { text: "syncing", ok: false };
 let net = null; // last /api/status, kept fresh by the live events (which carry the chain's numbers, not the faucet's)
 let A = 0; // asset on screen
 // Mainnet Beta (no faucet, SANCQ1 + USDG through the bridge) or the testnet (tSANCQ1 from the faucet)
@@ -192,6 +193,15 @@ async function connectWith(eth, info) {
   }
 }
 
+// this browser keeps one wallet made from 24 words: a new one takes its place, so the visitor says so first
+const replaceRow = () => `<label class="check" id="okrow" ${hasVault() ? "" : "hidden"}><input type="checkbox" id="okr"> <span>Another wallet is saved in this browser and this one takes its place. I have that wallet's 24 words.</span></label>`;
+function mayReplace() {
+  if (!hasVault() || $("#okr").checked) return true;
+  $("#okrow").hidden = false;
+  $("#msg").textContent = "A wallet is already saved in this browser. Confirm you have its 24 words, or go back and unlock it.";
+  return false;
+}
+
 function createScreen() {
   const seed = L.newSeed();
   const words = L.seedToWords(seed).split(" ");
@@ -202,6 +212,7 @@ function createScreen() {
     <label class="check"><input type="checkbox" id="ok1"> I wrote the 24 words down somewhere safe, off this computer.</label>
     <div class="field"><label>Password for this browser</label><input class="input" type="password" id="pw1" placeholder="at least 8 characters" autocomplete="new-password"></div>
     <div class="field"><label>Repeat password</label><input class="input" type="password" id="pw2" autocomplete="new-password"></div>
+    ${replaceRow()}
     <p class="note err" id="msg"></p>
     <div class="g-btns"><button class="btn solid" id="go">Create wallet</button><button class="btn" id="back">Back</button></div>`);
   $("#back").onclick = chooser;
@@ -210,6 +221,7 @@ function createScreen() {
     if (!$("#ok1").checked) return (m.textContent = "Confirm you wrote the words down first.");
     if (pw.length < 8) return (m.textContent = "The password needs at least 8 characters.");
     if (pw !== $("#pw2").value) return (m.textContent = "The passwords do not match.");
+    if (!mayReplace()) return;
     $("#go").disabled = true;
     store.set(VAULT, await seal(seed, pw));
     await enter(seed, { backedUp: true });
@@ -228,6 +240,7 @@ function restoreScreen() {
       <div class="field"><label>Encrypted backup from a SANCTUM dashboard</label><label class="drop" id="bkdrop"><input type="file" id="bk" accept="application/json,.json" hidden>${IC.up}<span id="bkname">Choose sanctum-wallet-backup.json</span></label></div>
       <p class="g-p">The file is still locked with the password it was made with. You unlock it on the next screen.</p>
     </div>
+    ${replaceRow()}
     <p class="note err" id="msg"></p>
     <div class="g-btns"><button class="btn solid" id="go">Restore wallet</button><button class="btn" id="back">Back</button></div>`);
   let mode = "words", file = null;
@@ -246,12 +259,14 @@ function restoreScreen() {
         const j = JSON.parse(await file.text());
         const v = j.vault || j;
         if (!(v && v.salt && v.iv && v.ct)) throw new Error("This is not a SANCTUM wallet backup.");
+        if (!mayReplace()) return;
         store.set(VAULT, { v: 1, salt: v.salt, iv: v.iv, ct: v.ct });
         return unlockScreen("Backup loaded. Unlock it with the password it was made with.");
       }
       const seed = L.wordsToSeed($("#words").value);
       const pw = $("#pw1").value;
       if (pw.length < 8) throw new Error("The password needs at least 8 characters.");
+      if (!mayReplace()) return;
       store.set(VAULT, await seal(seed, pw));
       await enter(seed, { backedUp: true });
     } catch (e) { m.textContent = e.message; }
@@ -303,6 +318,7 @@ async function enter(seed, opts = {}) {
   await openSeed(seed);
   loadLocal();
   if (opts.backedUp && !PF.backedUp) { PF.backedUp = true; saveF(); }
+  syncState = { text: "syncing", ok: false };
   shell();
   route();
   addEventListener("hashchange", route);
@@ -465,7 +481,7 @@ RENDER.overview = (v, refresh) => {
         <canvas class="vault-gl" id="vaultgl" aria-hidden="true"></canvas>
         <div class="vault-in">
           <div class="v-hi"><span class="avatar s">${avatarHtml()}</span><span>${TITLES.overview()}</span></div>
-          <div class="v-label"><span class="cap">Spendable</span><span class="pill" id="ovstate">syncing</span></div>
+          <div class="v-label"><span class="cap">Spendable</span><span class="pill ${syncState.ok ? "ok" : ""}" id="ovstate">${syncState.text}</span></div>
           <div class="v-num"><b id="ovbal">0</b><small>${esc(tk(A))}</small></div>
           <div class="b-sub" id="ovsub"></div>
           <div class="v-act">
@@ -974,22 +990,28 @@ onChain((ev) => {
   if (ev.stats) { net = { ...net, ...ev.stats }; if (!W.open) paintGateNet(); else { paintNet(); if (view === "overview") paintOvNet(); } }
   if ((ev.type === "block" || ev.type === "rollback") && W.open) sync();
 });
+// kept outside the page: the overview is drawn again after every sync and must not fall back to "syncing"
+function paintSync(text, ok = false) {
+  syncState = { text, ok };
+  const s = $("#ovstate");
+  if (s) { s.textContent = text; s.classList.toggle("ok", ok); }
+}
 onWallet((ev) => {
   const line = $("#syncline");
   if (ev.type === "progress" && line) {
     const k = ev.total ? ev.from / ev.total : 1;
     line.classList.toggle("on", k < 1);
     line.firstElementChild.style.width = `${Math.round(k * 100)}%`;
-    const s = $("#ovstate"); if (s && k < 1) s.textContent = `scanning ${Math.round(k * 100)}%`;
+    if (k < 1) paintSync(`scanning ${Math.round(k * 100)}%`);
   }
   if (ev.type === "synced") {
     line?.classList.remove("on");
     if (chain.stats) { net = { ...net, ...chain.stats }; paintNet(); }
-    const s = $("#ovstate"); if (s) { s.textContent = `in sync · ${num(chain.tip)}`; s.classList.add("ok"); }
+    paintSync(`in sync · ${num(chain.tip)}`, true);
     if (!ev.firstSync) for (const o of ev.fresh.slice(-3)) toast(`${o.cb ? "Mining reward" : "Received"} +${amt(o.v, o.a ?? 0)} ${tk(o.a ?? 0)}`);
     if (["overview", "activity", "receive"].includes(view)) rerender();
   }
-  if (ev.type === "error") { const s = $("#ovstate"); if (s) s.textContent = "sync paused"; }
+  if (ev.type === "error") { paintSync("sync paused"); }
 });
 
 gate();

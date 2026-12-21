@@ -85,6 +85,7 @@ tr.new td { animation: flash 1.6s ease; }
 .gate { max-width: 640px; margin: 20px auto 0; border: 1px solid var(--line); padding: clamp(24px, 3vw, 40px); position: relative; display: grid; gap: 18px; background: linear-gradient(180deg, rgba(232, 233, 237, .06), rgba(232, 233, 237, .015)); border-radius: 28px; }
 .gate .btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--fog); cursor: pointer; }
+.check[hidden] { display: none; }
 .check input { margin-top: 4px; accent-color: var(--hi); }
 
 /* mine */
