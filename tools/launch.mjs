@@ -44,7 +44,7 @@ const SITE_URL = LOCAL ? `http://127.0.0.1:${PORT}` : "https://sanctumchain.netw
 const SRV = "/srv/sanctum";
 const USDG_MAINNET = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
 const BRIDGE_ABI = [
-  "function owner() view returns (address)", "function operator() view returns (address)", "function paused() view returns (bool)",
+  "function owner() view returns (address)", "function operator() view returns (address)", "function paused() view returns (bool)", "function lockCount() view returns (uint256)",
   "function tokenInfo(address) view returns (tuple(bool enabled, uint8 asset, uint64 unit, uint128 cap, uint128 locked, uint128 dailyLimit, uint128 windowReleased, uint64 windowStart))",
 ];
 const ERC20 = ["function symbol() view returns (string)", "function decimals() view returns (uint8)", "function totalSupply() view returns (uint256)"];
@@ -185,11 +185,15 @@ async function launch(caArg) {
   // 4 ------------------------------------------------------------ the node on Mainnet Beta
   step(4, "the node switches to Mainnet Beta");
   const dir = LOCAL || SRV;
+  // nothing was ever locked: the bridge service starts at today's block instead of reading every block since the contract
+  // was deployed (millions of them), so the first deposits are paid right away
+  const startBlock = (await bridge.lockCount()) === 0n ? (await provider.getBlockNumber()) - 100 : cfg.startBlock;
   const already = await getJson("/api/network").then((n) => n.network === "sanctum-beta-1", () => false);
   const env = {
     NETWORK: "beta", DATA_DIR: join(dir, "data-beta"), GENESIS_FILE: LOCAL ? genesisFile : `${SRV}/config/genesis-beta.json`,
-    BRIDGE: "1", BRIDGE_CONTRACT: cfg.contract, BRIDGE_TOKENS: `${usdg},${ca}`, BRIDGE_START_BLOCK: String(cfg.startBlock),
+    BRIDGE: "1", BRIDGE_CONTRACT: cfg.contract, BRIDGE_TOKENS: `${usdg},${ca}`, BRIDGE_START_BLOCK: String(Math.max(startBlock, cfg.startBlock)),
     BRIDGE_OPERATOR_KEY_FILE: join(LOCAL ? KEYS : `${SRV}/secrets`, "bridge-operator.key"), BRIDGE_SEED_FILE: join(LOCAL || `${SRV}/secrets`, "bridge.seed"), BRIDGE_RPC: SERVER_RPC,
+    BRIDGE_PUBLIC_RPC: RPC, // what the bridge page hands to a wallet that does not know the chain yet: reachable where the official one is blocked
   };
   if (already) {
     ok("the node already runs Mainnet Beta");
@@ -331,10 +335,10 @@ async function rehearse() {
     check(true, `paid out on SANCTUM: ${act.deposits.map((d) => `${d.symbol} ${d.status}`).join(", ")}`);
 
     console.log("— the bot reads Mainnet Beta");
-    const facts = node(["-e", `import("./bot/facts.mjs").then(async (f) => { await f.chain(); console.log(f.beta(), "|", await f.factsBlock()); })`],
+    const facts = node(["-e", `import("./bot/facts.mjs").then(async (f) => { await f.chain(); const { makeTools } = await import("./bot/tools.mjs"); const run = makeTools({ facts: f }); console.log(f.beta(), "|", await f.factsBlock(), "|get_ca", JSON.stringify(await run("get_ca"))); })`],
       { env: { NODE_URL: `http://127.0.0.1:${NPORT}`, SITE_CONFIG_FILE: join(nodeDir, "site.json") }, capture: true });
     check(facts.startsWith("true"), "bot sees Mainnet Beta");
-    check(facts.includes(`HAS LAUNCHED`) && facts.includes(CA), "bot gives the CA");
+    check(facts.includes("HAS LAUNCHED") && facts.split("|get_ca")[1]?.includes(CA), "bot knows it launched and get_ca gives the CA");
     check(/BRIDGE \(read from the contract just now\): OPEN/.test(facts), "bot reads the bridge as open");
     check(!/tSANCQ1 is the testnet coin/.test(facts), "bot FAQ is the Mainnet Beta one");
 

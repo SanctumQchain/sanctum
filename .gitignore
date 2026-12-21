@@ -38,6 +38,7 @@ public/_board/
 # the Telegram bot and ops tooling stay private (moderation rules, server details); deploy.sh ships them separately
 bot/
 test/bot.test.mjs
+test/buys.test.mjs
 ops/sanctum-bot.service
 server/telegram.mjs
 server/tgbot.mjs
