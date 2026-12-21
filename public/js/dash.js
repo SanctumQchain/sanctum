@@ -10,7 +10,7 @@ const root = $("#root");
 document.body.insertAdjacentHTML("afterbegin", DEFS);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const LOGO = `<img class="mk-img" src="/img/mark.webp?v=9" width="28" height="28" alt="" draggable="false"><span>sanctum</span>`;
-let net = null; // last /api/status
+let net = null; // last /api/status, kept fresh by the live events (which carry the chain's numbers, not the faucet's)
 let A = 0; // asset on screen
 // Mainnet Beta (no faucet, SANCQ1 + USDG through the bridge) or the testnet (tSANCQ1 from the faucet)
 const NET0 = await netInfo();
@@ -308,6 +308,7 @@ async function enter(seed, opts = {}) {
   addEventListener("hashchange", route);
   startIdle();
   sync();
+  readStatus();
 }
 
 function shell() {
@@ -520,7 +521,7 @@ function paintOvNet() {
     <div class="n-grid">
       <div><span>Hashrate</span><b>${hashrate(net.hashrate)}</b></div><div><span>Mempool</span><b>${num(net.mempool)}</b></div>
       <div><span>Ring size</span><b>${L.PARAMS.ringSize || 16}</b></div><div><span>Quantum outputs</span><b>${(qShare * 100).toFixed(1)}%</b></div>
-      <div><span>Private transfers</span><b>${num(net.transfers)}</b></div>${BETA ? `<div><span>Block reward</span><b>${net.reward && net.reward !== "0" ? amt(net.reward, 0, 2) : "fees only"}</b></div>` : `<div><span>Faucet reserve</span><b>${amt(net.faucet?.unlocked || 0, 0, 0)}</b></div>`}
+      <div><span>Private transfers</span><b>${num(net.transfers)}</b></div>${BETA ? `<div><span>Block reward</span><b>${net.reward && net.reward !== "0" ? amt(net.reward, 0, 2) : "fees only"}</b></div>` : `<div><span>Faucet reserve</span><b>${net.faucet ? amt(net.faucet.unlocked, 0, 0) : "…"}</b></div>`}
     </div>`;
 }
 
@@ -677,6 +678,7 @@ RENDER.faucet = (v) => {
     </div>
   </div>`;
   paintFaucet();
+  readStatus();
   $("#drip").onclick = async () => {
     const b = $("#drip"), m = $("#dripmsg");
     b.disabled = true;
@@ -693,7 +695,8 @@ RENDER.faucet = (v) => {
     }
   };
 };
-// the reserve arrives with the network numbers, which can come after the page is drawn
+// the reserve comes with /api/status only: asked for when a view shows it, painted when it arrives
+const readStatus = () => api("/api/status").then((st) => { net = { ...net, ...st }; paintNet(); if (view === "overview") paintOvNet(); }).catch(() => {});
 function paintFaucet() {
   const f = net?.faucet, el = $("#fzfree");
   if (!f || !el) return;
@@ -966,7 +969,7 @@ function paintNet() {
   paintFaucet();
 }
 onChain((ev) => {
-  if (ev.stats) { net = ev.stats; if (!W.open) paintGateNet(); else { paintNet(); if (view === "overview") paintOvNet(); } }
+  if (ev.stats) { net = { ...net, ...ev.stats }; if (!W.open) paintGateNet(); else { paintNet(); if (view === "overview") paintOvNet(); } }
   if ((ev.type === "block" || ev.type === "rollback") && W.open) sync();
 });
 onWallet((ev) => {
@@ -979,7 +982,7 @@ onWallet((ev) => {
   }
   if (ev.type === "synced") {
     line?.classList.remove("on");
-    if (chain.stats) { net = chain.stats; paintNet(); }
+    if (chain.stats) { net = { ...net, ...chain.stats }; paintNet(); }
     const s = $("#ovstate"); if (s) { s.textContent = `in sync · ${num(chain.tip)}`; s.classList.add("ok"); }
     if (!ev.firstSync) for (const o of ev.fresh.slice(-3)) toast(`${o.cb ? "Mining reward" : "Received"} +${amt(o.v, o.a ?? 0)} ${tk(o.a ?? 0)}`);
     if (["overview", "activity", "receive"].includes(view)) rerender();
