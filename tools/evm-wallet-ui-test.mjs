@@ -36,11 +36,13 @@ try {
     page.setDefaultTimeout(15_000);
     page.on("pageerror", (e) => errs.push(e.message));
     page.on("console", (m) => { if (m.type() === "error" && /Content Security|Refused/.test(m.text())) errs.push(m.text()); });
-    const S = { signs: 0, mode };
+    const S = { signs: 0, mode, chain: "0x1", asked: [], signedOn: [] };
     await page.exposeFunction("__eth", async (method, params = []) => {
       if (method === "eth_requestAccounts" || method === "eth_accounts") return { r: [user.address] };
+      if (method === "eth_chainId") return { r: S.chain };
+      if (method === "wallet_switchEthereumChain") { S.asked.push(params[0].chainId); if (S.noSwitch) return { e: { code: S.noSwitch, message: "no" } }; S.chain = params[0].chainId; return { r: null }; }
       if (method === "personal_sign") {
-        S.signs++;
+        S.signs++; S.signedOn.push(S.chain);
         if (S.mode === "decline") return { e: { code: 4001, message: "User rejected the request." } };
         if (S.mode === "random") return { r: await ethers.Wallet.createRandom().signMessage(ethers.getBytes(params[0])) };
         if (S.mode === "smart") return { r: "0x" + "ab".repeat(300) };
@@ -66,6 +68,7 @@ try {
   await connect(a.page);
   await a.page.waitForSelector("#ew-p2");
   ok(a.S.signs === 2, `new account: signature asked twice and compared (${a.S.signs}×)`);
+  ok(a.S.asked.join() === "0x1237" && a.S.signedOn.every((c) => c === "0x1237"), "the wallet moves to Robinhood Chain once, before it signs");
   await shot(a.page, "1-new-password");
   ok(!(await a.page.$eval("#ew-cp", (e) => e.offsetParent)), "no Copy button before there is something to copy");
   await a.page.setViewport({ width: 1280, height: 640 });
@@ -126,14 +129,15 @@ try {
 
   // the rest does not depend on the first device or on each other: run together
   await Promise.all([async () => {
-  // ---- second device (phone size): the existing password
+  // ---- second device (phone size), which does not know Robinhood Chain: the existing password
   const b = await device("plain", { width: 390, height: 844, isMobile: true, hasTouch: true });
+  b.S.noSwitch = 4902;
   await connect(b.page);
   await b.page.waitForSelector("#ew-have"); await click(b.page, "#ew-have");
   await shot(b.page, "7-phone-have");
   await fill(b.page, "#ew-p", "  " + PW + " "); await click(b.page, "#ew-go");
   await b.page.waitForSelector(".ew-code");
-  ok((await text(b.page, ".ew-code")) === code, "second device: same password, same wallet code");
+  ok((await text(b.page, ".ew-code")) === code, "second device: same password, same wallet code, signed on another network");
   ok(await b.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "phone: no sideways scroll");
   await shot(b.page, "8-phone-code");
 

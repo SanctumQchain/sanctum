@@ -12,11 +12,23 @@ const okKey = (a) => `sanctum.evm.ok.${a.toLowerCase()}`, recKey = (a) => `sanct
 /** Forget that this account was used in this browser. */
 export const forgetEvm = (a) => { try { localStorage.removeItem(okKey(a)); localStorage.removeItem(recKey(a)); } catch {} };
 
+// The signature is the same on every network, but the wallet's window names the one it is on, and another name there only
+// confuses. So the wallet moves to Robinhood Chain first when it knows it; if it does not, or the visitor says no, the
+// signing goes on as before.
+const ROBINHOOD = "0x1237"; // 4663
+async function onRobinhood(eth, say) {
+  try {
+    if (String(await eth.request({ method: "eth_chainId" })).toLowerCase() === ROBINHOOD) return;
+    say?.("Switching your wallet to Robinhood Chain…");
+    await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: ROBINHOOD }] });
+  } catch { /* any network can sign */ }
+}
+
 const sign = async (eth, account) => {
   const sig = String(await eth.request({ method: "personal_sign", params: ["0x" + L.bytesToHex(L.utf8(evmMessage(account))), account] }));
   return { sig, key: L.bytesToHex(canonicalSig(sig)) };
 };
-export const signOnce = async (eth, account) => (await sign(eth, account)).sig;
+export const signOnce = async (eth, account) => { await onRobinhood(eth); return (await sign(eth, account)).sig; };
 
 const eye = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 export const pwField = (id, label, auto) => `<div class="field"><label for="${id}">${label}</label><div class="ew-pw"><input class="input" type="password" id="${id}" autocomplete="${auto}" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="ew-eye" data-eye="${id}" aria-label="Show or hide the password">${eye}</button></div></div>`;
@@ -37,6 +49,7 @@ function suggestion() {
  *   allowOld      testnet only: wallets made before the password existed can still be opened
  */
 export async function openEvmWallet({ eth, account, say, call, shell, allowOld = false }) {
+  await onRobinhood(eth, say);
   say("Sign to open your SANCTUM wallet. It sends nothing and costs nothing.");
   const first = await sign(eth, account);
   // smart and passkey accounts sign differently every time; a wallet made from such a signature could never be opened
