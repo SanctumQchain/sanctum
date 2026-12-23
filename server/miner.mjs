@@ -22,7 +22,7 @@ export function startMiner(chain, { address, threads = 1, duty = 1, log = consol
         const { tpl } = current;
         current = null;
         try {
-          const r = chain.addBlock({ header: { ...tpl.header, nonce: m.nonce }, txs: tpl.txs }, { source: "node-miner" });
+          const r = chain.addBlock({ ...tpl, header: { ...tpl.header, nonce: m.nonce } }, { source: "node-miner" });
           log(`[miner] sealed block ${r.height} ${r.id.slice(0, 12)}…`);
         } catch (e) { log("[miner] block rejected:", e.message); }
         fresh();

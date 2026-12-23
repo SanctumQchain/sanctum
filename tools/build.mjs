@@ -7,4 +7,5 @@ await build({ ...common, entryPoints: ["lib/three-entry.mjs"], outfile: "public/
 await build({ ...common, entryPoints: ["lib/qr-entry.mjs"], outfile: "public/vendor/qr.js" });
 await build({ ...common, entryPoints: ["lib/keccak-entry.mjs"], outfile: "public/vendor/keccak.js" });
 await build({ ...common, entryPoints: ["lib/evm-wallet.mjs"], outfile: "public/vendor/evm-wallet.js" });
-console.log("built public/vendor/sanctum.js + argon2.js + three.js + qr.js + keccak.js + evm-wallet.js");
+await build({ ...common, entryPoints: ["lib/ai/browser-entry.mjs"], outfile: "public/vendor/sanctum-ai.js" });
+console.log("built public/vendor/sanctum.js + argon2.js + three.js + qr.js + keccak.js + evm-wallet.js + sanctum-ai.js");

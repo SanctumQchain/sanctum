@@ -70,3 +70,6 @@ _reference/
 bin/
 media/
 tools/kit/
+
+# raw model downloads (float32 weights, 60 MB): only the converted int8 file in models/ is kept
+models/src/

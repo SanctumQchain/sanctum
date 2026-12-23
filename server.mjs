@@ -3,6 +3,7 @@
 //   PUBLIC=1                 → hides local work pages (/_ref, /_fonts, /_concepts, /_pilihan …)
 //   MINER=0 | MINER_THREADS=2 | MINER_DUTY=0.5
 //   PEER=<url of a public node>  → follow it and verify everything locally
+//   MODEL_FILE=models/stories15m.sanm | MODEL_PIECES=0  → add the AI model's missing pieces to new blocks (or not)
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { readFileSync, existsSync } from "node:fs";
@@ -37,6 +38,20 @@ const genesisJson = PARAMS.multiAsset && existsSync(genesisFile) ? JSON.parse(re
 if (genesisJson?.params) applyGenesisParams({ network: genesisJson.network, ...genesisJson.params }); // time, note, mining fund
 const genesis = genesisJson?.txs || [];
 const chain = new Chain({ dataDir: process.env.DATA_DIR || join(HERE, PARAMS.profile === "testnet" ? "data" : `data-${PARAMS.profile}`), pow: powHash, log, genesis });
+// The network's AI model rides in the blocks, piece by piece. Every node checks and stores the pieces it receives; a
+// node with the model file (MODEL_FILE, default models/stories15m.sanm) also adds the missing ones to the blocks it
+// builds, after the transfers. MODEL_PIECES=0: check and store only.
+if (PARAMS.model) {
+  const file = process.env.MODEL_FILE || join(HERE, "models", "stories15m.sanm");
+  const want = PARAMS.model.root.slice(0, 16);
+  if (process.env.MODEL_PIECES === "0") log(`[model] MODEL_PIECES=0: this node checks and stores the pieces of ${PARAMS.model.name} it receives, it adds none`);
+  else if (!existsSync(file)) log(`[model] no model file at ${file}: this node checks and stores pieces, it adds none`);
+  else {
+    const r = chain.useModelFile(readFileSync(file));
+    if (r.ok) log(`[model] ${file} matches the network fingerprint ${want}…: ${r.stored}/${PARAMS.model.pieces} pieces on chain, new blocks carry the missing ones`);
+    else log(`[model] ${file} does NOT match the network fingerprint (file ${String(r.root).slice(0, 16)}…, network ${want}…): it adds no pieces`);
+  }
+}
 let faucet = null, miner = null, peer = null;
 // the testnet runs a faucet unless FAUCET=0; a multi-asset network only with FAUCET=1 (never on Mainnet Beta)
 const faucetOn = PARAMS.multiAsset ? process.env.FAUCET === "1" : process.env.FAUCET !== "0";
@@ -78,7 +93,7 @@ const TYPES = {
 const ROUTES = {
   "/": "/index.html", "/explorer": "/explorer.html", "/wallet": "/wallet.html", "/mine": "/mine.html",
   "/docs": "/docs.html", "/verify": "/verify.html", "/whitepaper": "/whitepaper.html", "/faucet": "/wallet.html", "/bridge": "/bridge.html",
-  "/dashboard": "/dashboard.html", "/qday": "/qday.html", "/agents": "/agents.html",
+  "/dashboard": "/dashboard.html", "/qday": "/qday.html", "/agents": "/agents.html", "/letter": "/letter.html", "/ai": "/ai.html",
 };
 
 function csp(path, data) {

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A letter from the developer · SANCTUM</title>
+<meta name="description" content="Why SANCTUM exists: a ledger is copied forever, and the elliptic curves that hide private payments today will not hide them after Q-day. What is sealed on sancq1 addresses, what is not sealed yet, and how to check it yourself.">
+<meta property="og:type" content="article"><meta property="og:site_name" content="SANCTUM"><meta property="og:image" content="https://sanctumchain.network/img/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="SANCTUM: a private chain whose payments stay sealed even after quantum computers arrive.">
+<meta name="theme-color" content="#050608">
+<meta property="og:title" content="Sealed, and meant to stay that way · a letter from the SANCTUM developer"><meta property="og:description" content="What SANCTUM seals, what it does not seal yet, and why a ledger that is copied forever needs privacy that does not expire.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
+<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/letter.css?v=1">
+<script src="/config.js"></script>
+</head>
+<body class="lt">
+<header class="top"></header>
+<main id="main">
+
+<article class="lt-page">
+  <header class="lt-head wrap">
+    <p class="lt-eb">An open letter <span>·</span> December 2026</p>
+    <h1>Sealed, and meant to <em>stay that way.</em></h1>
+    <p class="lt-lede">Why I am building a chain whose payments stay sealed even after quantum computers arrive, what it already does, and what it does not do yet.</p>
+  </header>
+
+  <div class="lt-body wrap">
+    <nav class="lt-rail" aria-label="In this letter">
+      <a href="#between"><i>01</i>Between two people</a>
+      <a href="#copies"><i>02</i>A copy is forever</a>
+      <a href="#seal"><i>03</i>What SANCTUM seals</a>
+      <a href="#notyet"><i>04</i>What is not sealed yet</a>
+      <a href="#check"><i>05</i>Do not take my word</a>
+      <a href="#next"><i>06</i>Your words, too</a>
+    </nav>
+
+    <div class="lt-text">
+      <section id="between">
+        <h2><i>01</i>A payment is between two people</h2>
+        <p>When you pay someone, two people need to know about it: you and them. On most chains everyone else finds out too. Who paid, who was paid and how much go into a ledger that thousands of computers copy and nobody can ever erase.</p>
+        <p>Private chains fixed part of that. They hide the receiver and the amount, and some have done it well for years. Most of them do it with elliptic curves, the same mathematics that protects nearly every wallet in use today.</p>
+      </section>
+
+      <section id="copies">
+        <h2><i>02</i>A copy is forever</h2>
+        <p>This is the part that kept bothering me. A ledger never lives only on the network. Anyone can download it and keep it in a drawer, and nothing is lost by waiting.</p>
+        <p>A large enough quantum computer running Shor's algorithm works out elliptic-curve keys. Nobody can say when such a machine will exist, and the estimates move every year. But on the day it does, every archived copy of an elliptic-curve private chain can be read again, all the way back to its first block. Payments that stayed private for years stop being private at once, and the people who made them can do nothing about it.</p>
+        <blockquote>Privacy that expires is not the kind I want to hand anyone.</blockquote>
+      </section>
+
+      <section id="seal">
+        <h2><i>03</i>So SANCTUM seals what lasts</h2>
+        <p>SANCTUM is a proof-of-work chain built around that one worry. Pay a <code>sancq1</code> address and two things are sealed in a way that is meant to hold after Q-day.</p>
+        <div class="lt-cards">
+          <div class="lt-card"><span>Who received it</span><b>An ML-KEM-768 capsule</b><p>Each payment carries a capsule made with the lattice scheme NIST published as FIPS 203. Only the receiver's lattice key opens it.</p></div>
+          <div class="lt-card"><span>How much</span><b>A Pedersen commitment</b><p>The amount is never written down. The chain keeps a commitment to it and a proof that it is not negative, nothing more.</p></div>
+          <div class="lt-card dim"><span>Who sent it</span><b>A ring of 16, for now</b><p>Hidden among sixteen possible senders, signed with elliptic curves. Not sealed after Q-day yet. More below.</p></div>
+        </div>
+        <p>It is sealed from the very first block, not added later. There is no older, weaker stretch of the chain for anyone to go back to.</p>
+      </section>
+
+      <section id="notyet">
+        <h2><i>04</i>What is not sealed yet</h2>
+        <p>I would rather you hear this from me. <strong>The sender is not safe from a quantum computer yet.</strong> Every spend hides in a ring of sixteen possible senders, and that ring is signed with elliptic curves. A future machine could tell which of the sixteen really paid.</p>
+        <p>The fix has a name and a plan. Perigee replaces the ring with hash-based spend proofs and makes the whole chain the ring. It gets specified, tested and reviewed in public, and then the main chain starts again from a fresh genesis with Perigee on from block one. Until then, please do not call SANCTUM quantum-proof. I don't.</p>
+        <p>Two more things you should know. The code has been audited internally, and every claim on this site has a test you can run, but no outside firm has audited it yet. And the bridge to Robinhood Chain has limits written into its contract, on purpose.</p>
+      </section>
+
+      <section id="check">
+        <h2><i>05</i>Do not take my word for it</h2>
+        <p>Everything here can be checked without trusting me. The code is open under BSD-3-Clause. The <a href="/verify">Verify</a> page puts every claim next to the place you can check it, and the <a href="/qday">Q-Day drill</a> gives away the elliptic-curve secrets of sixteen payments and shows you which ones open.</p>
+        <div class="lt-live" id="live" aria-live="polite">
+          <div><b id="l-h">…</b><span>blocks recorded</span></div>
+          <div><b id="l-o">…</b><span>outputs on the chain</span></div>
+          <div><b id="l-q">…</b><span>sealed to quantum addresses</span></div>
+        </div>
+        <p class="lt-note" id="l-note">Read from the SANCTUM node as you opened this page.</p>
+        <p><span class="only-t">$SANCQ1 launches on Robinhood Chain, where it is an ordinary token anyone can see. Through the bridge it arrives on SANCTUM one for one as a sealed coin, and leaves the same way.</span><span class="only-b">$SANCQ1 lives on Robinhood Chain, where it is an ordinary token anyone can see. Through the bridge it arrives on SANCTUM one for one as a sealed coin, and leaves the same way.</span></p>
+      </section>
+
+      <section id="next">
+        <h2><i>06</i>Your words, too</h2>
+        <p>Payments are not the only thing people would rather keep to themselves. What you type into an AI says as much about you as what you pay for.</p>
+        <p>So SANCTUM now carries a small open model. Its fingerprint is part of the chain's rules, its pieces sit in SANCTUM's blocks, and it runs inside your own browser tab. What you type never leaves the tab, and anyone can check that the model writing is the one on the chain. It is small, a writer of short children's stories, and I will not pretend otherwise. Andrej Karpathy made it and gave it away; SANCTUM only keeps it. <a href="/ai">Try it</a>.</p>
+        <p>That is the whole idea: seal what lasts, say plainly what does not yet, and let anyone check. If that is the kind of privacy you want too, open a wallet and send yourself a sealed payment. It takes a minute.</p>
+        <div class="lt-sign">
+          <span class="lt-seal" id="seal-mark" aria-hidden="true"></span>
+          <p>— the SANCTUM developer</p>
+        </div>
+        <div class="lt-cta"><a class="btn solid" href="/wallet">Open a wallet</a><a class="btn" href="/ai">Try the private AI</a><a class="btn" href="/verify">Check it yourself</a></div>
+      </section>
+
+      <aside class="lt-src">
+        <h3>Sources</h3>
+        <ul>
+          <li><a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener">FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism</a><span>NIST, 2024</span></li>
+          <li><a href="https://arxiv.org/abs/quant-ph/9508027" target="_blank" rel="noopener">Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer</a><span>Peter Shor, 1994</span></li>
+          <li><a href="https://doi.org/10.1007/3-540-46766-1_9" target="_blank" rel="noopener">Non-interactive and information-theoretic secure verifiable secret sharing</a><span>Torben Pedersen, 1991</span></li>
+          <li><a href="https://eprint.iacr.org/2015/1098" target="_blank" rel="noopener">Ring Confidential Transactions</a><span>Shen Noether, 2015</span></li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</article>
+
+</main>
+<footer class="foot"></footer>
+<script type="module" src="/js/letter.js?v=1"></script>
+</body>
+</html>

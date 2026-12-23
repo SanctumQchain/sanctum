@@ -99,7 +99,7 @@
         <span class="vf-n">04</span>
         <div class="vf-body">
           <h3><span class="only-t">The bridge contract is on Robinhood Chain, paused until launch.</span><span class="only-b">The bridge contract runs on Robinhood Chain.</span></h3>
-          <p>Only its operator releases, each SANCTUM payment at most once, never more than is locked, and within a daily limit per token. Its owner can pause it, set the limits and name the operator, but has no function that takes locked funds for itself. 18 tests pass, one of them against the real USDG contract on a fork of Robinhood Chain. Its address is <button class="vf-addr" data-copy="0x31b816c95f255b9560a414A7c2b8A1521101867d" title="Copy the address">0x31b816c95f255b9560a414A7c2b8A1521101867d</button>, and its source is verified on Blockscout (full match) and Sourcify (exact match).</p>
+          <p>Only its operator releases, each SANCTUM payment at most once, never more than is locked, and within a daily limit per token. Its owner can pause it, set the limits and name the operator. No function hands locked funds to the owner, but the owner key could name a new operator and raise the limits, so holding both keys safely is part of what you trust. 18 tests pass, one of them against the real USDG contract on a fork of Robinhood Chain. Its address is <button class="vf-addr" data-copy="0x31b816c95f255b9560a414A7c2b8A1521101867d" title="Copy the address">0x31b816c95f255b9560a414A7c2b8A1521101867d</button>, and its source is verified on Blockscout (full match) and Sourcify (exact match).</p>
           <div class="vf-go"><a class="link" href="https://robinhoodchain.blockscout.com/address/0x31b816c95f255b9560a414A7c2b8A1521101867d?tab=contract" target="_blank" rel="noopener">Source on Blockscout</a><a class="link" href="/bridge">About the bridge</a></div>
         </div>
         <span class="vf-chip live">verified</span>
@@ -167,7 +167,7 @@
           <li>Senders: the ring of 16 still rests on elliptic curves, so a future quantum computer could point out the real sender. Receivers on quantum addresses and amounts stay sealed. Perigee, the planned upgrade, moves spend proofs to hash-based proofs.</li>
           <li class="only-t">The bridge is closed on this network: it opens with Mainnet Beta.</li>
           <li class="only-t">Testnet coins have no value.</li>
-          <li class="only-b">The bridge has caps and a daily release limit, and one operator key signs releases. The owner can pause it, but the contract has no function that takes locked funds.</li>
+          <li class="only-b">The bridge has caps and a daily release limit, and one operator key signs releases. The owner can pause it. No function hands it locked funds, but the owner key names the operator and sets the limits, so that key is part of what you trust.</li>
           <li class="only-b">Mainnet Beta is not the final mainnet. Mainnet starts later from a new genesis with Perigee active.</li>
         </ul>
       </article>

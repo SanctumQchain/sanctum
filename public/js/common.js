@@ -99,7 +99,7 @@ export function caChip() {
     : `<span class="ca" title="The token contract is published at launch"><span class="cap">$${t}</span><code>Contract announced at launch</code></span>`;
 }
 
-const NAV = [["/explorer", "Explorer"], ["/dashboard", "App"], ["/agents", "Agents"], ["/qday", "Q-Day"], ["/docs", "Docs"], ["/verify", "Verify"], ["/whitepaper", "Whitepaper"]];
+const NAV = [["/explorer", "Explorer"], ["/dashboard", "App"], ["/agents", "Agents"], ["/ai", "Private AI"], ["/qday", "Q-Day"], ["/docs", "Docs"], ["/verify", "Verify"], ["/whitepaper", "Whitepaper"]];
 
 function header() {
   const here = location.pathname.replace(/\/$/, "") || "/";
@@ -129,9 +129,9 @@ function footer() {
         <div class="fca">${caChip()}</div>
       </div>
       <div class="cols">
-        <div><h5>Network</h5><a href="/explorer">Explorer</a><a href="/dashboard">SANCTUM App</a><a href="/wallet">Wallet</a><a href="/agents">Agents</a><a href="/dashboard#/faucet" id="f-faucet">Test coins</a></div>
+        <div><h5>Network</h5><a href="/explorer">Explorer</a><a href="/dashboard">SANCTUM App</a><a href="/wallet">Wallet</a><a href="/agents">Agents</a><a href="/ai">Private AI</a><a href="/dashboard#/faucet" id="f-faucet">Test coins</a></div>
         <div><h5>Learn</h5><a href="/docs">Documentation</a><a href="/verify">Verify</a><a href="/qday">Q-Day drill</a><a href="/whitepaper">Whitepaper</a><a href="/#lifecycle">How a payment works</a></div>
-        <div><h5>Project</h5><a href="/#roadmap">Roadmap</a><a href="/#why">Why SANCTUM</a><a href="/docs#api">Node API</a></div>
+        <div><h5>Project</h5><a href="/letter">A letter from the dev</a><a href="/#roadmap">Roadmap</a><a href="/#why">Why SANCTUM</a><a href="/docs#api">Node API</a></div>
         <div><h5>Elsewhere</h5>${S.x ? `<a href="${esc(S.x)}" target="_blank" rel="noopener">X</a>` : soon("X")}${S.telegram ? `<a href="${esc(S.telegram)}" target="_blank" rel="noopener">Telegram</a>` : soon("Telegram")}${S.github ? `<a href="${esc(S.github)}" target="_blank" rel="noopener">GitHub</a>` : soon("GitHub")}</div>
       </div>
     </div>

@@ -68,6 +68,9 @@ async function home() {
 }
 
 // ---------------- block ----------------
+// model pieces a block carried: "0–44", or "3" for one piece
+const pieceRange = (pc) => (pc.from === pc.to ? num(pc.from) : `${num(pc.from)}–${num(pc.to)}`);
+const mb = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e3).toFixed(1)} kB`);
 async function block(id) {
   let b;
   try { [b] = await Promise.all([api(`/api/block/${id}`), NP]); }
@@ -84,6 +87,7 @@ async function block(id) {
       <div>Nonce</div><div>${num(h.nonce)}</div>
       <div>Merkle root</div><div>${esc(h.root)}</div>
       <div>Size</div><div>${num(b.size)} bytes</div>
+      ${b.pieces ? `<div>Model pieces</div><div>${pieceRange(b.pieces)} · ${mb(b.pieces.bytes)} <span class="dim2">(${num(b.pieces.count)} piece${b.pieces.count === 1 ? "" : "s"} of the network's AI model, checked against its fingerprint)</span></div>` : ""}
       <div>${N.beta ? "Mining fund + SANCTUM fees" : "Reward + fees"}</div><div>${units(b.reward, N.dec)} + ${units(b.fees, N.dec)} ${esc(N.ticker)} <span class="dim2">(${N.beta && BigInt(b.reward) + BigInt(b.fees) === 0n ? "nothing to pay in this block" : "paid to a one-time key"})</span></div>
       <div>Cumulative work</div><div>${num(b.work)}</div>
     </div>

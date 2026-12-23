@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Private AI · SANCTUM</title>
+<meta name="description" content="A small open AI model, stored piece by piece in SANCTUM's blocks, writes inside your browser tab. What you type is never sent anywhere, and anyone can check that the model is the one on the chain.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="SANCTUM"><meta property="og:image" content="https://sanctumchain.network/img/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="SANCTUM: a private chain whose payments stay sealed even after quantum computers arrive.">
+<meta name="theme-color" content="#050608">
+<meta property="og:title" content="Private AI on SANCTUM · your words stay in this tab"><meta property="og:description" content="A small open model, kept in SANCTUM's blocks, that writes inside your browser. Nothing you type is sent anywhere.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
+<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/verify.css?v=5"><link rel="stylesheet" href="/css/labs.css?v=1"><link rel="stylesheet" href="/css/ai.css?v=1">
+<script src="/config.js"></script>
+</head>
+<body class="vf ai">
+<header class="top"></header>
+<main id="main">
+
+<section class="lb-head ai-head">
+  <div class="wrap">
+    <div class="lb-top">
+      <div>
+        <p class="ai-eb">Private AI <span>·</span> on SANCTUM</p>
+        <h1>Your words stay in this tab.</h1>
+      </div>
+      <div>
+        <p class="lb-lede">A small open model, stored piece by piece in SANCTUM's blocks, writes inside your browser. What you type is never sent anywhere, and anyone can check that the model writing is the one on the chain.</p>
+        <div class="lb-act"><a class="btn solid" href="#desk">Try it now</a><a class="btn" href="#how">How it works</a></div>
+      </div>
+    </div>
+
+    <div class="desk" id="desk">
+      <div class="desk-chain">
+        <div class="desk-h"><span class="ai-cap"><i class="ai-dot" id="m-dot"></i>The model on the chain</span><span class="ai-cap dim2" id="m-net">…</span></div>
+        <h2 class="m-name" id="m-name">Reading the chain…</h2>
+        <dl class="m-kv">
+          <div><dt>Size</dt><dd id="m-size">…</dd></div>
+          <div><dt>Fingerprint</dt><dd><code id="m-fp">…</code><button class="ai-ic" id="m-fp-copy" type="button" aria-label="Copy the full fingerprint" title="Copy the full fingerprint" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="2"/><path d="M3 11V4a1 1 0 0 1 1-1h7"/></svg></button></dd></div>
+          <div><dt>Stored in</dt><dd id="m-blocks">…</dd></div>
+          <div><dt>Pieces on chain</dt><dd id="m-pieces">…</dd></div>
+        </dl>
+        <div class="lattice" id="lattice" aria-hidden="true"></div>
+        <div class="m-prog"><div class="m-bar"><i id="m-bar"></i></div><span id="m-count">0 / 0 pieces checked</span></div>
+        <ul class="m-checks" id="m-checks">
+          <li data-k="hash"><i></i><span>Every piece downloaded and hashed</span><b>waiting</b></li>
+          <li data-k="rule"><i></i><span>Same fingerprint as the chain's rules in this page</span><b>waiting</b></li>
+          <li data-k="node"><i></i><span>Same fingerprint as the node announces</span><b>waiting</b></li>
+          <li data-k="run"><i></i><span>Running in a worker in this tab</span><b>waiting</b></li>
+        </ul>
+        <p class="m-say" id="m-say" role="status">Asking the node which model its chain holds…</p>
+        <div class="m-btns">
+          <button class="btn solid" id="load" type="button" disabled><svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span id="load-t">Load the model from the chain</span></button>
+          <button class="ai-txt" id="refetch" type="button" hidden>Download it again instead</button>
+        </div>
+      </div>
+
+      <div class="desk-write" id="writer">
+        <div class="desk-h"><span class="ai-cap">Write a story</span><span class="ai-pill" id="w-state">Model not loaded</span></div>
+        <label class="sr" for="prompt">The start of the story</label>
+        <textarea class="input w-prompt" id="prompt" rows="2" maxlength="300" spellcheck="false" autocomplete="off">Once upon a time, there was a little fox who</textarea>
+        <div class="starters" id="starters">
+          <span>Start with</span>
+          <button type="button" data-start="Once upon a time, there was a little fox who">A little fox</button>
+          <button type="button" data-start="Lily found a tiny key in the garden. She">A tiny key</button>
+          <button type="button" data-start="The old robot liked to sit by the sea and">The old robot</button>
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label for="steps"><span>Length</span><b id="steps-v">160</b></label><input type="range" id="steps" min="32" max="256" step="8" value="160"><small id="steps-h">Tokens, counted with the prompt. A token is a word or part of one.</small></div>
+          <div class="ctl-row"><label for="temp"><span>Creativity</span><b id="temp-v">0.80</b></label><input type="range" id="temp" min="0" max="1.2" step="0.05" value="0.8"><small>At 0 it writes the same story every time.</small></div>
+          <div class="ctl-row"><label for="seed"><span>Seed</span></label><div class="seed"><input class="input" id="seed" type="text" inputmode="numeric" value="1" maxlength="10" spellcheck="false" autocomplete="off"><button class="btn sm" id="reseed" type="button"><svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></svg>New seed</button></div><small>The same seed and settings give the same story.</small></div>
+        </div>
+        <div class="w-btns">
+          <button class="btn solid" id="write" type="button" disabled><svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>Write</button>
+          <button class="btn" id="stop" type="button" disabled><svg class="arr" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>Stop</button>
+          <span class="w-speed" id="w-speed" aria-live="polite"></span>
+        </div>
+        <div class="story" id="story" aria-live="polite"><p class="story-ph" id="story-ph">Load the model and press Write. The story appears here, written by this device.</p><p class="story-t" id="story-t" hidden><b id="story-p"></b><span id="story-o"></span><i class="caret" id="caret" hidden></i></p></div>
+        <div class="meter">
+          <div class="meter-n"><b id="reqs">&#8212;</b><span>Requests sent while writing</span></div>
+          <p class="meter-s" id="meter-s">Counted in this tab, and in the worker that writes, from the moment you press Write until the story ends.</p>
+          <span class="ai-pill net" id="netstate">Network on</span>
+        </div>
+        <p class="w-hint">Once the model is loaded, this page keeps writing with the network off. Turn off Wi-Fi and try it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="receipt">
+  <div class="wrap">
+    <div class="sec-head"><h2>A receipt anyone can rerun.</h2><p>The same model, prompt, length, creativity and seed write the same story on every device, word for word. A receipt records all of them, so anyone holding the model can check where a story came from.</p></div>
+    <div class="rc">
+      <article class="rc-card">
+        <div class="desk-h"><span class="ai-cap">Receipt of the last story</span><button class="vf-copy" id="rc-copy" type="button" disabled>Copy</button></div>
+        <div class="rc-view" id="rc-out"><p class="rc-empty">Write a story and its receipt appears here.</p></div>
+        <p class="rc-note"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 1.8 13.2 4v3.6c0 3.1-2.2 5.6-5.2 6.6-3-1-5.2-3.5-5.2-6.6V4z"/><path d="M8 5.5v3.2M8 10.6v.1"/></svg><span>A receipt contains your prompt. It stays in this tab unless you copy it somewhere yourself.</span></p>
+      </article>
+      <article class="rc-card">
+        <div class="desk-h"><span class="ai-cap">Check a receipt</span></div>
+        <label class="sr" for="rc-in">Receipt to check</label>
+        <textarea class="input rc-in" id="rc-in" spellcheck="false" autocomplete="off" placeholder="Paste a receipt here. It is checked in this tab, by the model you loaded."></textarea>
+        <div class="rc-row"><button class="btn sm" id="rc-check" type="button" disabled>Check it in this tab</button><button class="ai-txt" id="rc-last" type="button" disabled>Use the last receipt</button></div>
+        <div class="rc-res" id="rc-res" role="status" hidden></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="what">
+  <div class="wrap">
+    <div class="sec-head"><h2>What it is, and what it is not.</h2><p>Small on purpose: small enough to sit in a few blocks and to run on a phone.</p></div>
+    <div class="vf-review">
+      <article class="vf-card">
+        <h3>What it is</h3>
+        <ul class="vf-ul">
+          <li>A writer of short, simple children's stories in English. Give it the start of one and it carries on.</li>
+          <li>About fifteen million numbers, each kept as an 8-bit integer with one scale for every group of 32. With its vocabulary of 32,000 tokens the file is about 17.6 MB.</li>
+          <li>Run by your own device, in a worker inside this tab. On a recent laptop that is around 40 tokens a second; a phone is slower.</li>
+          <li>Kept in this browser after the first load, so the next visit needs no download. That copy is the model alone, never what you write.</li>
+          <li>Predictable: with the same settings and seed it writes the same story on any device.</li>
+        </ul>
+      </article>
+      <article class="vf-card vf-not">
+        <h3>What it is not</h3>
+        <ul class="vf-ul">
+          <li>Not an assistant. It does not answer questions or follow instructions.</li>
+          <li>It does not browse, remember you or learn from what you type. Close the tab and the story is gone.</li>
+          <li>It can write nonsense, repeat itself or lose the thread, like any small model.</li>
+          <li>SANCTUM did not train it. SANCTUM keeps it and checks it.</li>
+        </ul>
+      </article>
+      <article class="vf-card ai-credit">
+        <span class="vf-card-t">Credits</span>
+        <p><b>stories15M</b> by Andrej Karpathy, from <a class="link" href="https://github.com/karpathy/llama2.c" target="_blank" rel="noopener">llama2.c</a>, released under the MIT license. Trained on <a class="link" href="https://arxiv.org/abs/2305.07759" target="_blank" rel="noopener">TinyStories</a> by Ronen Eldan and Yuanzhi Li, Microsoft Research, 2023.</p>
+        <p>Converted to 8-bit integers by SANCTUM with <code>tools/ai/convert.mjs</code>. The license travels with it as <a class="link" href="https://github.com/SanctumQchain/sanctum/blob/main/models/LICENSE-stories15M.txt" target="_blank" rel="noopener">models/LICENSE-stories15M.txt</a> in the public repository.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="how">
+  <div class="wrap">
+    <div class="sec-head"><h2>How it works.</h2><p>Three steps, and each one can be checked without trusting this website.</p></div>
+    <ol class="steps">
+      <li><i>01</i><h3>The fingerprint is a rule of the chain.</h3><p>The model file is cut into 64 KB pieces, and a Merkle root over their hashes is its fingerprint. That fingerprint is written into SANCTUM's consensus rules, beside the block time and the ring size, and compiled into this page.</p><code id="h-fp">…</code></li>
+      <li><i>02</i><h3>The pieces are in blocks.</h3><p>Miners carry the pieces in blocks, a few megabytes at a time. Every node checks each piece against the fingerprint before it accepts the block, so a chain with another model is simply another chain.</p><code id="h-blocks">…</code></li>
+      <li><i>03</i><h3>Your tab does the rest.</h3><p>This page downloads the pieces, hashes each one and rebuilds the fingerprint. Only an exact match runs, in a worker in this tab, with arithmetic that comes out the same on every device. That is why anyone can rerun a receipt.</p><code>lib/ai/engine.mjs</code></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="run">
+  <div class="wrap">
+    <div class="sec-head"><h2>Run it outside this page.</h2><p>The same engine runs from the command line with Node.js, and gives the same story for the same settings.</p></div>
+    <div class="vf-term">
+      <div class="vf-term-bar"><span>terminal</span><button class="vf-copy" type="button" data-cp='git clone https://github.com/SanctumQchain/sanctum && cd sanctum && npm install
+node tools/ai/run.mjs "Once upon a time" --temperature 0'>Copy</button></div>
+<pre><code>git clone https://github.com/SanctumQchain/sanctum &amp;&amp; cd sanctum &amp;&amp; npm install
+node tools/ai/run.mjs "Once upon a time" --temperature 0
+
+<i># check a receipt copied from this page</i>
+node tools/ai/run.mjs --check '{"v":1,"model":"…",…}'</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="vf-end">
+  <div class="wrap vf-end-in">
+    <div><h2>Why SANCTUM keeps words sealed.</h2><p>What you type into an AI says as much about you as what you pay for. The developer's letter says why both should stay yours.</p></div>
+    <div class="vf-end-cta"><a class="btn solid" href="/letter">Read the letter</a><a class="btn" href="/agents">SANCTUM for agents</a></div>
+  </div>
+</section>
+
+</main>
+<footer class="foot"></footer>
+<script type="module" src="/js/ai.js?v=1"></script>
+</body>
+</html>

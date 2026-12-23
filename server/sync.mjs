@@ -30,7 +30,8 @@ export function startSync(chain, url, { log = console.log } = {}) {
       if (BigInt(st.cumulativeWork) <= BigInt(chain.tip().work)) return;
       let from = chain.tip().height + 1;
       for (;;) {
-        const { blocks } = await get(`/api/sync/blocks?from=${from}&limit=20`);
+        // a peer may send fewer than 20 when they carry model pieces (it caps the bytes): keep going up to its tip
+        const { tip, blocks } = await get(`/api/sync/blocks?from=${from}&limit=20`);
         if (!blocks.length) break;
         for (const b of blocks) {
           try { chain.addBlock(b, { source: "peer" }); }
@@ -46,7 +47,7 @@ export function startSync(chain, url, { log = console.log } = {}) {
           }
         }
         from += blocks.length;
-        if (blocks.length < 20) break;
+        if (tip ? from > tip.height : blocks.length < 20) break;
       }
     } catch (e) { if (!e.reorg) log("[sync]", e.message); }
     finally { busy = false; }
@@ -57,7 +58,7 @@ export function startSync(chain, url, { log = console.log } = {}) {
   return {
     url: base,
     forwardTx: (tx) => post("/api/tx", { tx }),
-    forwardBlock: (height) => { const b = chain.blockAt(height); if (b) post("/api/block", { block: b.block }); },
+    forwardBlock: (height) => { const b = chain.blockAt(height, { full: true }); if (b) post("/api/block", { block: b.block }); },
     stop: () => clearInterval(timer),
   };
 }

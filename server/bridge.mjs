@@ -263,7 +263,8 @@ export async function startBridge({
         }), true;
       }
       if (p === "/api/bridge/register" && req.method === "POST") {
-        const ip = req.socket.remoteAddress || "?";
+        // behind the site's proxy every socket is 127.0.0.1: the client's address is the first X-Forwarded-For entry
+        const ip = (process.env.TRUST_PROXY === "1" && req.headers["x-forwarded-for"]?.split(",")[0].trim()) || req.socket.remoteAddress || "?";
         hits.set(ip, (hits.get(ip) || 0) + 1);
         if (hits.get(ip) > 60) return send(res, 429, { error: "slow down" }), true;
         const { address } = await readJson(req);

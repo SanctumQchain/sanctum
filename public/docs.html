@@ -156,7 +156,7 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
         <tr><td>GET /api/status</td><td>height, tip, difficulty, hashrate, output and key-image counts, mempool size</td></tr>
         <tr><td>GET /api/events</td><td>server-sent events: block, mempool, rollback</td></tr>
         <tr><td>GET /api/blocks?before=&amp;limit=</td><td>block summaries, newest first</td></tr>
-        <tr><td>GET /api/block/:height|:id</td><td>header, Argon2id hash, transfers</td></tr>
+        <tr><td>GET /api/block/:height|:id</td><td>header, Argon2id hash, transfers, and which model pieces it carries</td></tr>
         <tr><td>GET /api/tx/:id</td><td>full transfer plus resolved ring members, for in-browser verification</td></tr>
         <tr><td>GET /api/outputs?from=&amp;limit=</td><td>outputs by global index, for wallet scanning</td></tr>
         <tr><td>GET /api/ring?ids=</td><td>keys and commitments of the given outputs</td></tr>
@@ -165,7 +165,9 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
         <tr><td>GET /api/mining/job?address=</td><td>header template, target, Argon2id parameters</td></tr>
         <tr><td>POST /api/mining/submit</td><td>{ job, nonce } → accepted block</td></tr>
         <tr><td>POST /api/faucet</td><td>{ address } → testnet coins (one per address per 12 h)</td></tr>
-        <tr><td>GET /api/sync/blocks?from=</td><td>raw blocks for peers</td></tr>
+        <tr><td>GET /api/sync/blocks?from=</td><td>raw blocks for peers, model pieces included</td></tr>
+        <tr><td>GET /api/model</td><td>the network's model: name, fingerprint, size, pieces stored and the blocks that hold them</td></tr>
+        <tr><td>GET /api/model/piece/:i</td><td>one 64 KB piece of the model as raw bytes, with the block that holds it; see <a class="ac" href="/ai">Private AI</a></td></tr>
         <tr><td>POST /mcp</td><td>read-only tools for AI agents (MCP over HTTP), see <a class="ac" href="#agents">Agents</a></td></tr>
       </table>
     </section>

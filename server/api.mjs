@@ -3,8 +3,13 @@ import { randomBytes as nodeRandom } from "node:crypto";
 import { headerBytes, powTarget, parseTx, txId } from "../lib/tx.mjs";
 import { isAddress, decodeAddress } from "../lib/crypto.mjs";
 import { PARAMS, COIN, asset as assetInfo, fmtAsset } from "../lib/params.mjs";
+import { PIECE_BYTES, pieceLeaf } from "../lib/ai/pieces.mjs";
 
 const MAX_BODY = 600_000;
+// a block forwarded by a peer may carry up to maxBlockBytes of model pieces (base64) next to its transactions (hex)
+const MAX_BLOCK_BODY = 12_000_000;
+// /api/sync/blocks stops adding blocks past this many bytes of piece data (at least one block is always sent)
+const SYNC_PIECE_BYTES = 6_000_000;
 
 function send(res, code, obj, extra = {}) {
   const body = JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? v.toString() : v));
@@ -12,16 +17,23 @@ function send(res, code, obj, extra = {}) {
   res.end(body);
 }
 
-async function readJson(req) {
+async function readJson(req, max = MAX_BODY) {
   let size = 0;
   const chunks = [];
   for await (const c of req) {
     size += c.length;
-    if (size > MAX_BODY) throw Object.assign(new Error("body too large"), { code: 413 });
+    if (size > max) throw Object.assign(new Error("body too large"), { code: 413 });
     chunks.push(c);
   }
   try { return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); }
   catch { throw Object.assign(new Error("invalid JSON"), { code: 400 }); }
+}
+
+// counts per key, cleared every minute; `over` reads without counting (for penalties: transfers that failed checks)
+function strikes(perMinute) {
+  const hits = new Map();
+  setInterval(() => hits.clear(), 60_000).unref();
+  return { add: (key) => hits.set(key, (hits.get(key) || 0) + 1), over: (key) => (hits.get(key) || 0) >= perMinute };
 }
 
 function limiter(perMinute) {
@@ -40,7 +52,9 @@ const dripOf = (a) => (PARAMS.multiAsset ? (assetInfo(a).ticker === "USDG" ? 100
 export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPublic = false, log = console.log }) {
   const faucetAmount = dripOf(0);
   const ipOf = (req) => (trustProxy && req.headers["x-forwarded-for"]?.split(",")[0].trim()) || req.socket.remoteAddress || "?";
-  const lim = { tx: limiter(30), job: limiter(120), submit: limiter(240), faucet: limiter(6), block: limiter(120) };
+  const lim = { tx: limiter(30), job: limiter(120), submit: limiter(240), faucet: limiter(6), block: limiter(30), read: limiter(600) };
+  // a transfer whose proofs fail costs the node real work: a few per minute from one address, then that address waits
+  const badTx = strikes(5);
   const jobs = new Map(); // id -> { tpl, at }
   const faucetLog = new Map(); // address:asset -> unix time
   const faucetIps = new Map(); // ip:asset -> unix times
@@ -156,6 +170,7 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
         return send(res, 200, { blocks: rows.map((r) => ({ h: r.height, t: r.time, d: r.diff, n: r.ntx })) }), true;
       }
       if (p.startsWith("/api/block/")) {
+        if (!lim.read(ipOf(req))) return send(res, 429, { error: "slow down" }), true;
         const b = resolveBlock(decodeURIComponent(p.slice(11)));
         if (!b) return send(res, 404, { error: "block not found" }), true;
         const txs = b.block.txs.map((j, pos) => {
@@ -163,8 +178,9 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
           const a = j.cb === undefined ? (j.out[0]?.a ?? 0) : null;
           return { id: txId(t), coinbase: j.cb !== undefined, nin: j.in.length, nout: j.out.length, fee: j.fee, quantum: j.out.some((o) => o.kem), asset: a, ticker: a === null ? null : assetInfo(a).ticker };
         });
+        const pieces = b.block.data ? chain.piecesInBlock(b.height) : null; // which model pieces it carried, not their bytes
         return send(res, 200, {
-          ...blockSummary(b), prev: b.prev, header: b.block.header, pow: b.pow, work: b.work, txs,
+          ...blockSummary(b), prev: b.prev, header: b.block.header, pow: b.pow, work: b.work, txs, ...(pieces ? { pieces } : {}),
           next: chain.blockAt(b.height + 1)?.id || null, confirmations: chain.tip().height - b.height + 1,
         }), true;
       }
@@ -225,11 +241,39 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
         return send(res, 404, { error: "nothing matches" }), true;
       }
       if (p === "/api/sync/blocks") {
+        // complete blocks, model pieces included, so a follower re-verifies every piece against the fingerprint
         const from = Math.max(1, Number(url.searchParams.get("from") || 1));
         const limit = Math.min(Number(url.searchParams.get("limit") || 20), 50);
         const blocks = [];
-        for (let h = from; h < from + limit; h++) { const b = chain.blockAt(h); if (!b) break; blocks.push(b.block); }
+        let pieceBytes = 0;
+        for (let h = from; h < from + limit && pieceBytes < SYNC_PIECE_BYTES; h++) {
+          const b = chain.blockAt(h, { full: true });
+          if (!b) break;
+          blocks.push(b.block);
+          for (const d of b.block.data || []) pieceBytes += d.b.length;
+        }
         return send(res, 200, { tip: chain.tip(), blocks }), true;
+      }
+      // ---------- the model the blocks carry ----------
+      if (p === "/api/model" && req.method === "GET") {
+        const m = PARAMS.model;
+        if (!m) return send(res, 404, { error: "this network carries no model" }), true;
+        return send(res, 200, { network: PARAMS.network, name: m.name, root: m.root, size: m.size, pieceBytes: PIECE_BYTES, pieces: m.pieces, ...chain.modelStats() }), true;
+      }
+      if (p.startsWith("/api/model/piece/") && (req.method === "GET" || req.method === "HEAD")) {
+        if (!PARAMS.model) return send(res, 404, { error: "this network carries no model" }), true;
+        const key = p.slice(17);
+        const row = /^\d{1,9}$/.test(key) ? chain.pieceAt(Number(key)) : null;
+        if (!row) return send(res, 404, { error: "piece not on chain" }), true;
+        const data = Buffer.from(row.data.buffer, row.data.byteOffset, row.data.length);
+        res.writeHead(200, {
+          "content-type": "application/octet-stream", "content-length": data.length,
+          "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*",
+          "access-control-expose-headers": "x-piece-height, x-piece-leaf", "x-content-type-options": "nosniff",
+          "x-piece-height": String(row.height), "x-piece-leaf": pieceLeaf(row.i, row.data),
+        });
+        res.end(req.method === "HEAD" ? undefined : data);
+        return true;
       }
       if (p === "/api/sync/ids") {
         const from = Math.max(0, Number(url.searchParams.get("from") || 0));
@@ -240,9 +284,12 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
 
       // ---------- writes ----------
       if (p === "/api/tx" && req.method === "POST") {
-        if (!lim.tx(ipOf(req))) return send(res, 429, { error: "slow down" }), true;
+        const ip = ipOf(req);
+        if (!lim.tx(ip) || badTx.over(ip)) return send(res, 429, { error: "slow down" }), true;
         const body = await readJson(req);
-        const r = chain.addToMempool(body.tx || body);
+        let r;
+        try { r = chain.addToMempool(body.tx || body); }
+        catch (e) { if (/crypto check failed/.test(e.message)) badTx.add(ip); throw e; }
         if (peer && !r.known) peer.forwardTx(body.tx || body);
         return send(res, 200, { ok: true, ...r }), true;
       }
@@ -259,14 +306,15 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
         if (!j) return send(res, 410, { error: "job expired, fetch a new one" }), true;
         if (j.tpl.header.prev !== chain.tip().id) return send(res, 409, { error: "stale: the chain moved on" }), true;
         const n = Number(nonce);
-        const r = chain.addBlock({ header: { ...j.tpl.header, nonce: n }, txs: j.tpl.txs }, { source: "remote-miner" });
+        // the miner only ever had the header blob: the node keeps the full block (transactions and model pieces)
+        const r = chain.addBlock({ ...j.tpl, header: { ...j.tpl.header, nonce: n } }, { source: "remote-miner" });
         jobs.delete(job);
         log(`[api] remote miner sealed block ${r.height}`);
         return send(res, 200, { ok: true, ...r }), true;
       }
       if (p === "/api/block" && req.method === "POST") {
         if (!lim.block(ipOf(req))) return send(res, 429, { error: "slow down" }), true;
-        const body = await readJson(req);
+        const body = await readJson(req, MAX_BLOCK_BODY);
         const r = chain.addBlock(body.block || body, { source: "peer" });
         return send(res, 200, { ok: true, ...r }), true;
       }

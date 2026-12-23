@@ -44,7 +44,9 @@ export class NodeWallet {
       getMeta: db.prepare("SELECT v FROM meta WHERE k = ?"),
       setMeta: db.prepare("INSERT OR REPLACE INTO meta VALUES (?,?)"),
       dropAbove: db.prepare(`DELETE FROM ${T} WHERE height > ?`),
+      byKi: db.prepare(`SELECT gidx FROM ${T} WHERE ki = ?`),
     };
+    db.exec(`CREATE INDEX IF NOT EXISTS ${T}_ki ON ${T}(ki)`);
     this.catchUp();
     chain.on((ev) => {
       if (ev.type === "block") this.catchUp();
@@ -63,8 +65,12 @@ export class NodeWallet {
       if (!rows.length) break;
       for (const o of rows) {
         const got = scanOutput(this.keys, rowToOut(o));
-        if (got) {
-          this.q.ins.run(o.gidx, o.height, got.v.toString(), bytesToHex(keyImage(got.x, hexToBytes(o.P)).toBytes()), o.asset || 0, got.memo ? bytesToHex(got.memo) : null);
+        const ki = got && bytesToHex(keyImage(got.x, hexToBytes(o.P)).toBytes());
+        // the same one-time key paid twice can be spent only once: count it (and any bridge withdrawal it asks for) once
+        const seen = ki && this.q.byKi.get(ki);
+        if (seen && seen.gidx !== o.gidx) this.log(`[wallet${this.name ? " " + this.name : ""}] output ${o.gidx} repeats the one-time key of output ${seen.gidx}: ignored`);
+        else if (got) {
+          this.q.ins.run(o.gidx, o.height, got.v.toString(), ki, o.asset || 0, got.memo ? bytesToHex(got.memo) : null);
           this.onReceive?.({ gidx: o.gidx, height: o.height, txid: o.txid, pos: o.pos, v: got.v, asset: o.asset || 0, memo: got.memo || null });
         }
         from = o.gidx + 1;

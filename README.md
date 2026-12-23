@@ -30,10 +30,12 @@ node tools/miner.mjs --node <url> --address <sancq1… address> --threads 4
 | `lib/chain.mjs` | SQLite chain state, consensus rules, LWMA difficulty, mempool, rollback |
 | `lib/params.mjs` | network profiles (testnet, beta), assets, emission, amount formatting |
 | `lib/qday.mjs` | the Q-Day drill: what elliptic-curve secrets open, and what stays sealed |
+| `lib/ai/` | Private AI: model pieces and their Merkle proofs, the model file format, a deterministic engine, receipts |
+| `models/` | `stories15m.sanm` (int8 conversion of Andrej Karpathy's stories15M, MIT, see `LICENSE-stories15M.txt`) and its manifest |
 | `agent/` | the agent wallet: an MCP server with spending limits, and its command line |
 | `server/` | HTTP API, built-in miner, node wallets (faucet, bridge), bridge service, peer sync |
 | `contracts/` | `SanctumBridge.sol` (Robinhood Chain side of the bridge) and its Foundry tests |
-| `public/` | site: landing, the app (`/dashboard`), explorer, wallet, mine, bridge, agents, Q-Day drill, docs, whitepaper, verify |
+| `public/` | site: landing, the app (`/dashboard`), explorer, wallet, mine, bridge, agents, Private AI, Q-Day drill, docs, whitepaper, verify, the developer's letter |
 | `tools/` | `build.mjs` (browser bundle), `genesis.mjs` (multi-asset reserve), `miner.mjs`, `deploy-bridge.mjs`, tests below |
 
 ## Networks
@@ -62,8 +64,8 @@ takes the tokens (`dest` = sha256 of the receiving SANCTUM address); the node's 
 run with `NETWORK=beta BRIDGE=1`) pays the same amount out of the reserve as a sealed output on SANCTUM. Coins come
 back by sending them to the bridge's SANCTUM address with a sealed memo naming the Robinhood address; after the
 SANCTUM confirmations the operator calls `release`, which the contract allows once per SANCTUM reference, never above
-what is locked, and within a per-token daily limit. The owner can pause, set limits and name the operator; it has no
-function that takes locked funds. `/bridge` is the page.
+what is locked, and within a per-token daily limit. The owner can pause, set limits and name the operator; no function hands it
+locked funds, but because it names the operator and sets the limits, the owner key is trusted as much as the operator key. `/bridge` is the page.
 
 ```
 (cd contracts && forge install foundry-rs/forge-std --no-git)                  # once
@@ -103,9 +105,27 @@ Environment: `SANCTUM_NODE`, `SANCTUM_AGENT_DIR`. Page: [/agents](https://sanctu
 of the receiving wallet and shows which ones open: all of those to the classic address, none of those to the quantum
 one. The sender is not part of it: the ring rests on elliptic curves until Perigee. Code: `lib/qday.mjs`.
 
+## Private AI
+
+[/ai](https://sanctumchain.network/ai) runs a small open model inside the browser tab, so what you type is never sent
+anywhere. The model is stories15M by Andrej Karpathy (MIT), trained on TinyStories (Eldan and Li, Microsoft Research,
+2023); SANCTUM did not train it. `tools/ai/convert.mjs` turns the original float32 checkpoint into an int8 file
+(`models/stories15m.sanm`, 17.6 MB), cut into 269 pieces of 64 KB. The fingerprint of those pieces (a Merkle root,
+`lib/ai/pieces.mjs`) is a rule of the network (`PARAMS.model`); blocks carry the pieces after their transfers, each with
+a Merkle proof, and every node refuses a piece that does not match. The page downloads the pieces from a node, checks the
+fingerprint, and writes with `lib/ai/engine.mjs`, which uses only arithmetic every JavaScript engine does the same way
+(no `Math.exp`, no trigonometry), so a receipt (model, prompt, settings, seed, hash of the output) can be rerun anywhere:
+
+```
+node tools/ai/run.mjs "Once upon a time" --temperature 0
+node tools/ai/run.mjs --check '<receipt json>'
+```
+
+It writes short, simple English stories for children. It does not answer questions or remember anything.
+
 ## Tests
 
-`npm test` (crypto, transfers, multi-asset rules, connected wallets, the Q-Day drill, the agent wallet) · `node tools/faucet-test.mjs` (end-to-end on a
+`npm test` (crypto, transfers, multi-asset rules, connected wallets, the Q-Day drill, the agent wallet, model pieces, the AI engine, and the attacks found in the internal audit) · `node tools/faucet-test.mjs` (end-to-end on a
 running node) · `node tools/ui-test.mjs` and `node tools/send-ui-test.mjs` (real browser) ·
 `node tools/beta-ui-test.mjs` (beta: faucet USDG, private USDG transfer, explorer verify) · `node tools/crawl.mjs`
 (every page at three widths).
@@ -114,4 +134,4 @@ Environment: `NETWORK`, `PORT`, `DATA_DIR`, `PUBLIC=1` (hide `/_*` work pages), 
 `MINER_THREADS`, `MINER_DUTY`, `MINER_ADDRESS`, `FAUCET=0`, `FAUCET_SEED_FILE` (default `~/.config/sanctum/faucet.seed`),
 `PEER`.
 
-Testnet. tSANCQ1 has no value. $SANCQ1 is not launched yet. No outside audit yet. BSD-3-Clause, see `LICENSE`.
+Testnet. tSANCQ1 has no value. $SANCQ1 is not launched yet. Audited internally; no outside audit yet. BSD-3-Clause, see `LICENSE`.
