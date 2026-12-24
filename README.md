@@ -14,6 +14,29 @@ Receivers on quantum addresses and amounts are built to stay sealed after Q-day.
 rests on elliptic curves, so a future quantum computer could point out which ring member was really spent. Perigee,
 the planned upgrade, moves spend proofs to hash-based proofs.
 
+## Why now
+
+No quantum computer today can break the keys behind Bitcoin. The preparations for one have started (checked 24 Dec 2026):
+
+- **Google Quantum AI**, Dec 2026: 13 linked fault-tolerant quantum computers could recover a Bitcoin private key in
+  about 21 seconds, within one block time. Such machines do not exist yet.
+  [arXiv:2612.13694](https://arxiv.org/abs/2612.13694)
+- **Federal Reserve**, Sep 2025: upgrades can protect a ledger's security but not the privacy of what it has already
+  recorded. [Harvest Now Decrypt Later](https://www.federalreserve.gov/econres/feds/harvest-now-decrypt-later-examining-post-quantum-cryptography-and-the-data-privacy-risks-for-distributed-ledger-networks.htm)
+- **BlackRock**: the iShares Bitcoin Trust lists quantum computing as a risk to Bitcoin's cryptography.
+  [SEC filing](https://www.sec.gov/Archives/edgar/data/0001980994/000143774926035539/ibit20260930_10q.htm)
+- **NIST**, Oct 2026: RSA and elliptic-curve public keys retire by 2035; key exchange moves to ML-KEM.
+  [NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
+- **U.S. Treasury**, Aug 2026: a Quantum-Readiness Task Force for the financial sector, with a digital-assets workstream.
+  [Press release](https://home.treasury.gov/news/press-releases/sb0615)
+- **Coinbase**, Dec 2026: moving the bitcoin on its platform to single-use wallets, target 19 January 2027.
+  [Coinbase blog](https://www.coinbase.com/blog/coinbases-product-readiness-for-post-quantum-and-other-cryptography-updates)
+- **Offchain Labs**, Dec 2026: post-quantum key upgrades for Arbitrum targeted for 2027, open to Arbitrum-based chains
+  such as Robinhood Chain. [The Block](https://www.theblock.co/news/ecosystems/2026-12-17-arbitrum-developer-targets-2027-for-post-quantum-upgrades-that-would-let-users-keep-their-wallet-addresses-455922)
+
+These protect who can move a coin. No upgrade takes back what a public ledger has already shown, and that is the part
+SANCTUM seals: receivers and amounts of payments to `sancq1` addresses.
+
 One Node.js program is the node, explorer, browser wallet, faucet and miner.
 
 ```

@@ -12,7 +12,7 @@
 <link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
 <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=5">
-<link rel="stylesheet" href="/css/landing.css?v=4">
+<link rel="stylesheet" href="/css/landing.css?v=5">
 <link rel="stylesheet" href="/css/labs.css?v=1">
 <script src="/config.js"></script>
 </head>
@@ -51,6 +51,26 @@
     </div>
   </div>
   <div class="why-cta"><a class="b l glow" href="/wallet">Send a private payment</a><span class="cap">private by default · receivers sealed with ML-KEM-768</span></div>
+</section>
+
+<!-- now: who is already preparing for quantum computers, every line linked to its source (checked 24 Dec 2026) -->
+<section class="now" id="now">
+  <div class="wrap">
+    <div class="hd"><h2>The machine is not built yet. <em>The preparations are.</em></h2><p>No quantum computer today can break the keys behind Bitcoin. The largest names in computing and finance are preparing as if one will. Each line links to its source.</p></div>
+    <div class="now-list">
+      <a class="nw" href="https://arxiv.org/abs/2612.13694" target="_blank" rel="noopener"><span class="nw-k">Google Quantum AI · Dec 2026</span><span class="nw-t"><b>About 21 seconds for one Bitcoin key</b><span>Google's researchers estimate that 13 linked fault-tolerant quantum computers could recover a Bitcoin private key within a single block time. Machines like that do not exist yet.</span></span><span class="nw-s">arxiv.org</span></a>
+      <a class="nw" href="https://www.federalreserve.gov/econres/feds/harvest-now-decrypt-later-examining-post-quantum-cryptography-and-the-data-privacy-risks-for-distributed-ledger-networks.htm" target="_blank" rel="noopener"><span class="nw-k">Federal Reserve · Sep 2025</span><span class="nw-t"><b>Harvest now, decrypt later</b><span>A Federal Reserve working paper, with Bitcoin as its case study, finds that upgrades can protect a ledger's security but not the privacy of what it has already recorded. A copy made today can be read later.</span></span><span class="nw-s">federalreserve.gov</span></a>
+      <a class="nw" href="https://www.sec.gov/Archives/edgar/data/0001980994/000143774926035539/ibit20260930_10q.htm" target="_blank" rel="noopener"><span class="nw-k">BlackRock · SEC filings</span><span class="nw-t"><b>Quantum computing is a listed risk</b><span>The iShares Bitcoin Trust tells its investors that quantum computers could undermine the elliptic-curve signatures Bitcoin relies on.</span></span><span class="nw-s">sec.gov</span></a>
+      <a class="nw" href="https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf" target="_blank" rel="noopener"><span class="nw-k">NIST · Oct 2026</span><span class="nw-t"><b>Elliptic curves retire by 2035</b><span>The US standards body's transition plan phases out RSA and elliptic-curve public keys. For key exchange it moves to ML-KEM, the scheme that seals receivers on SANCTUM.</span></span><span class="nw-s">nist.gov</span></a>
+      <a class="nw" href="https://home.treasury.gov/news/press-releases/sb0615" target="_blank" rel="noopener"><span class="nw-k">U.S. Treasury · Aug 2026</span><span class="nw-t"><b>A Quantum-Readiness Task Force</b><span>Set up to move the financial sector to post-quantum cryptography, with a workstream of its own for digital assets.</span></span><span class="nw-s">treasury.gov</span></a>
+      <a class="nw" href="https://www.coinbase.com/blog/coinbases-product-readiness-for-post-quantum-and-other-cryptography-updates" target="_blank" rel="noopener"><span class="nw-k">Coinbase · Dec 2026</span><span class="nw-t"><b>Every bitcoin it holds, moved</b><span>Coinbase is moving the bitcoin on its platform from reusable to single-use wallets, against quantum and other known attacks, with 19 January 2027 as its target.</span></span><span class="nw-s">coinbase.com</span></a>
+      <a class="nw" href="https://www.theblock.co/news/ecosystems/2026-12-17-arbitrum-developer-targets-2027-for-post-quantum-upgrades-that-would-let-users-keep-their-wallet-addresses-455922" target="_blank" rel="noopener"><span class="nw-k">Offchain Labs · Dec 2026</span><span class="nw-t"><b>Robinhood Chain is in scope</b><span>The team behind Arbitrum targets 2027 for post-quantum key upgrades, a plan that reaches Arbitrum-based chains such as Robinhood Chain, each by its own governance.</span></span><span class="nw-s">theblock.co</span></a>
+    </div>
+    <div class="now-end">
+      <p class="now-a">They are protecting who can move a coin. No upgrade takes back what a public ledger has already shown.</p>
+      <p class="now-b">SANCTUM seals the receiver and the amount of every payment to a sancq1 address from the first block, with ML-KEM-768 and Pedersen commitments, so an archived copy keeps them closed after Q-day. The sender is hidden in a ring of 16 that still uses elliptic curves; the Perigee upgrade is planned for that.</p>
+    </div>
+  </div>
 </section>
 
 <!-- lifecycle: a bright chamber, the S over a pedestal, told while scrolling -->
@@ -198,7 +218,7 @@
       <details><summary>Where are my keys?<i></i></summary><p>Only in your browser. The wallet creates a 32-byte seed on your device, shows it as 24 words, encrypts it with your password and derives the spend key, view key and ML-KEM key from it. The node never sees any of them. Write the 24 words down: they are the only way back in. If you connect MetaMask, Rabby or OKX instead, the seed comes from a signature of that account together with a password you choose. Nobody can reset that password.</p></details>
       <details><summary>How do I mine?<i></i></summary><p>Open <a href="/mine">/mine</a>, paste a SANCTUM address or use your wallet's, and press start. Your browser computes Argon2id proof of work in background threads, and every block you find pays its coinbase to that address as a private output. For more hashrate, run the command-line miner against this node or your own.</p></details>
       <details class="only-t"><summary>What is the difference between tSANCQ1 and $SANCQ1?<i></i></summary><p>tSANCQ1 is the testnet coin from the faucet and from mining. It has no value and will not carry over. $SANCQ1 will be the Robinhood Chain token that funds development and carries the project to mainnet. It is not launched yet.</p></details>
-      <details class="only-b"><summary>How do I move $SANCQ1 or USDG into SANCTUM?<i></i></summary><p>Open <a href="/bridge">/bridge</a>, connect the wallet that holds them on Robinhood Chain and lock an amount. The same amount, less the SANCTUM network fee, arrives as a sealed output at your SANCTUM address. Sending it back to the bridge address with your EVM address releases it on Robinhood Chain. The contract has caps and a daily release limit, and its owner has no function that takes locked funds.</p></details>
+      <details class="only-b"><summary>How do I move $SANCQ1 or USDG into SANCTUM?<i></i></summary><p>Open <a href="/bridge">/bridge</a>, connect the wallet that holds them on Robinhood Chain and lock an amount. The same amount, less the SANCTUM network fee, arrives as a sealed output at your SANCTUM address. Sending it back to the bridge address with your EVM address releases it on Robinhood Chain. The contract has caps and a daily release limit, and no function hands locked funds to its owner, though the owner key, which names the operator and sets the limits, is trusted too.</p></details>
       <details><summary>Can an AI agent use SANCTUM?<i></i></summary><p>Yes. The agent wallet runs on your machine and works with any program that speaks MCP. The agent can ask to be paid, pay and check what arrived. You set a limit per payment and per day, and it cannot change them. The setup is on <a href="/agents">/agents</a>.</p></details>
       <details><summary>Can I run my own node?<i></i></summary><p>Yes. Node, explorer and wallet are a single Node.js program, licensed BSD-3-Clause. Run <code>npm install</code> and <code>npm start</code>, and set <code>PEER=</code> to a public node to download and re-verify the entire chain yourself. The code is public on <a href="https://github.com/SanctumQchain/sanctum" target="_blank" rel="noopener">GitHub</a>.</p></details>
       <details><summary>When is mainnet?<i></i></summary><p>After Perigee is written up, tested and reviewed in public. Mainnet starts from a new genesis with Perigee switched on at block one.</p></details>
