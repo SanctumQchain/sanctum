@@ -448,7 +448,7 @@ railFill(); addEventListener("resize", railFill);
 new IntersectionObserver(([e], o) => { if (e.isIntersecting) { railFill(); $("#rail").classList.add("in"); o.disconnect(); } }, { threshold: 0.4 }).observe($("#rail"));
 
 // ---------- scroll ----------
-const hfoot = $(".hfoot"), cue = $(".cue"), ring = $("#pc"), pt = $("#pt");
+const hfoot = $(".hfoot"), cue = $(".cue"), stkBox = $("#stk"), ring = $("#pc"), pt = $("#pt");
 let sp = 0, dockF = 0;
 // the first ~70% of a screen of scroll carries the S from the hero into the nav slot; the slot opens
 // late, the flat logo takes over in the last tenth and the wordmark slides in beside it
@@ -467,8 +467,8 @@ function onScroll() {
   pt.textContent = Math.round(pr * 100) + "%";
   sp = Math.min(1, scrollY / vh);
   const fade = Math.max(0, 1 - sp * 1.7);
-  for (const el of [hfoot, cue]) el.style.opacity = fade;
-  hfoot.style.pointerEvents = fade < 0.3 ? "none" : "";
+  for (const el of [hfoot, cue, stkBox]) el.style.opacity = fade;
+  hfoot.style.pointerEvents = stkBox.style.pointerEvents = fade < 0.3 ? "none" : "";
   dock();
   wordsScroll();
   chamberScroll();
@@ -606,7 +606,7 @@ onChain((ev) => {
 
 // ---------- 3D: chrome S over liquid metal (hero) and the S over a pedestal in the bright chamber ----------
 function fallback(canvas, cls) { const d = document.createElement("div"); d.className = cls; d.innerHTML = MARK(512); canvas.replaceWith(d); }
-Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, { kit, S_PATH }]) => {
+Promise.all([import("/vendor/three.js"), import("/js/smark.js"), import("/js/stickers.js?v=3")]).then(([THREE, { kit, S_PATH }, { stickers }]) => {
   const probe = document.createElement("canvas");
   if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("no webgl");
   const K = kit(THREE);
@@ -670,6 +670,8 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
   const dockCv = $("#gl-dock"), sMesh = s1.children[0];
   sMesh.geometry.computeBoundingSphere();
   const sR = sMesh.geometry.boundingSphere.radius * sMesh.scale.x;
+  // stickers on the bolt: point, click, it sticks; lightning answers (stickers.js)
+  const STK = stickers(THREE, { D, s1, sMesh, pool, hero: $("#hero"), dockCv, home: () => dockF < 0.03, reduced, ui: { box: $("#stk"), hint: $("#stk-hint"), peel: $("#stk-peel") } });
   const TAN = Math.tan((D.cam.fov * Math.PI) / 360);
   let dockSide = 0;
   function sizeDock() {
@@ -866,6 +868,7 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
       if (t - lastMove > 0.18) spin += (Math.round(spin / TAU) * TAU - spin) * (1 - Math.exp(-dt / 0.3));
       if (dockF >= 1) spin = spinV = 0;
     }
+    if (dt > 0) STK.tick(dt, now);
     if (dockF < 1 && D.ready) {
       // home: floating over the pool, leaning toward the pointer. nav: the logo slot, at the logo's size and angle
       const f = dockF, H = innerHeight, W = innerWidth, upp = (2 * 13 * Math.tan((D.cam.fov * Math.PI) / 360)) / H;
@@ -881,7 +884,7 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
       // the spin, pulled onto the nearest front face just before it lands; then the logo's angle, and near
       // the corner the camera sees it from the side, so turn it to face the camera like the logo render
       const spun = spin + (Math.round(spin / TAU) * TAU - spin) * smooth(0.74, 0.9, f);
-      eul.set(lerp(0.12 + mouse.y * 0.25 + Math.sin(t * 0.5) * 0.05, LOGO.rx, er), lerp(-0.5 + mouse.x * 0.5 + Math.sin(t * 0.35) * 0.24, LOGO.ry, er) + spun, lerp(Math.sin(t * 0.4) * 0.03, 0, er));
+      eul.set(lerp(0.12 + mouse.y * 0.25 + Math.sin(t * 0.5) * 0.05 + STK.kick.wx, LOGO.rx, er), lerp(-0.5 + mouse.x * 0.5 + Math.sin(t * 0.35) * 0.24 + STK.kick.wy, LOGO.ry, er) + spun, lerp(Math.sin(t * 0.4) * 0.03, 0, er));
       qRot.setFromEuler(eul);
       qFace.setFromUnitVectors(zAx, toCam.set(-x, -y, 13).normalize());
       s1.quaternion.multiplyQuaternions(qPart.identity().slerp(qFace, er), qRot);
@@ -893,7 +896,7 @@ Promise.all([import("/vendor/three.js"), import("/js/smark.js")]).then(([THREE, 
     if (A.ready && A.vis && sp < 1) {
       pool.u.uTime.value = t;
       pool.u.uC.value.set(s1.position.x * (17 / 13), s1.position.y * (17 / 13));
-      pool.u.uAmp.value = 0.9 + 0.12 * Math.sin(t * 0.8);
+      pool.u.uAmp.value = 0.9 + 0.12 * Math.sin(t * 0.8) + STK.kick.pool * 0.9;
       A.r.render(A.scene, A.cam);
     }
     if (CH && CH.L.ready && CH.L.vis) {

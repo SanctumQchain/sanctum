@@ -43,6 +43,13 @@ section { position: relative; }
 
 /* ---------- the hero S docks into the nav: the nav logo waits for it, scrolling up sends it home ---------- */
 /* a square that travels with the S (sized and moved from landing.js) */
+.stk { position: absolute; right: max(24px, 7vw); top: 96px; display: flex; align-items: center; gap: 12px; z-index: 2; font: 400 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--steel); white-space: nowrap; animation: stkIn .8s .9s ease-out backwards; }
+.stk[hidden] { display: none; }
+.stk span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 10px; border-radius: 50%; background: var(--fog); box-shadow: 0 0 10px rgba(200, 215, 255, .8); vertical-align: 1px; }
+.stk button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ice); background: rgba(232, 233, 237, .06); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; transition: background .2s, border-color .2s; }
+.stk button:hover { background: rgba(232, 233, 237, .14); border-color: rgba(230, 231, 235, .4); }
+@keyframes stkIn { from { opacity: 0; transform: translateY(-6px); } }
+.zap { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 32; pointer-events: none; }
 #gl-dock { position: fixed; left: 0; top: 0; width: 100vmax; height: 100vmax; z-index: 31; pointer-events: none; opacity: calc(1 - var(--di, 0)); will-change: transform; }
 /* the 3D layers draw once their shaders are compiled, then ease in (no loader: the page is usable meanwhile) */
 body.gl-on #gl, body.gl-on #gl-dock { animation: glIn .7s ease-out backwards; }
