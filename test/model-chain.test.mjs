@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { mkdtempSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PARAMS, NETWORKS, MODEL_STORIES15M } from "../lib/params.mjs";
+import { PARAMS, NETWORKS, MODEL_STORIES15M, MODEL_STORIES110M, MODELS } from "../lib/params.mjs";
 import { Chain, PIECES_PER_BLOCK_BYTES } from "../lib/chain.mjs";
 import { merkleRoot, txId, parseTx, blockId } from "../lib/tx.mjs";
 import { keysFromSeed } from "../lib/crypto.mjs";
@@ -20,6 +20,7 @@ const OLD_BLOCK_1 = {"header":{"v":1,"height":1,"prev":"f1bd6257576ef1b03d12342a
 const OLD_GENESIS_ID = "f1bd6257576ef1b03d12342a1ca047779a91405ae1c17e7b77634480857a6765";
 const OLD_BLOCK_1_ID = "bc953098f21e846d3ddb30fa8ef5af26013022ec671a51bbb33601a9bb38a2a3";
 const NETWORK_MODEL = PARAMS.model; // the testnet's, before this file swaps in its own
+const NETWORK_MODELS = PARAMS.models;
 
 test("the networks' model is fixed in the code and is exactly models/stories15m.sanm", { skip: !existsSync(new URL("../models/stories15m.sanm", import.meta.url)) && "no model file" }, () => {
   assert.equal(PARAMS.profile, "testnet");
@@ -27,6 +28,8 @@ test("the networks' model is fixed in the code and is exactly models/stories15m.
   assert.equal(NETWORKS.beta.model, MODEL_STORIES15M);
   const man = manifestOf(readFileSync(new URL("../models/stories15m.sanm", import.meta.url)));
   assert.deepEqual({ root: man.root, size: man.size, pieces: man.pieces }, { root: MODEL_STORIES15M.root, size: MODEL_STORIES15M.size, pieces: MODEL_STORIES15M.pieces });
+  assert.deepEqual(NETWORK_MODELS, [MODEL_STORIES15M, MODEL_STORIES110M]);
+  assert.equal(NETWORKS.beta.models, MODELS);
   // and a node fills a block with about 3 MB of it: 45 pieces with their proofs
   assert.equal(Math.floor(PIECES_PER_BLOCK_BYTES / (PIECE_BYTES + 32 * 9 + 4)), 45);
 });
@@ -37,6 +40,7 @@ const file = new Uint8Array(2 * PIECE_BYTES + LAST).map((_, k) => (k * 31 + 7 + 
 const M = manifestOf(file);
 const MODEL = { name: "test model", root: M.root, size: M.size, pieces: M.pieces };
 PARAMS.model = MODEL; // the rest of this file runs on its own model, in place of the network's
+PARAMS.models = [MODEL];
 
 const root = mkdtempSync(join(tmpdir(), "sanctum-model-"));
 test.after(() => rmSync(root, { recursive: true, force: true }));
@@ -143,8 +147,8 @@ test("pieces that do not match the model, or break the block rules, are refused"
   PARAMS.maxBlockBytes = 100_000;
   try { refuse([entry(0), entry(1)], /block too large/); } finally { PARAMS.maxBlockBytes = max; }
   // a network without a model takes no pieces at all
-  delete PARAMS.model;
-  try { refuse([entry(0)], /this network carries no model pieces/); } finally { PARAMS.model = MODEL; }
+  delete PARAMS.model; delete PARAMS.models;
+  try { refuse([entry(0)], /this network carries no model pieces/); } finally { PARAMS.model = MODEL; PARAMS.models = [MODEL]; }
   assert.equal(A.tip().id, tip.id);
   assert.equal(stored(A), before);
   // an empty list is the same block as no list
@@ -164,7 +168,9 @@ test("a rollback takes the pieces of the removed blocks away, and they can be ca
   assert.equal(A.piecesInBlock(height), null);
   A.addBlock(blockWith(A, [entry(0), entry(1)]), { skipPow: true });
   assert.equal(stored(A), 3);
-  assert.deepEqual(A.modelStats(), { stored: 3, firstHeight: A.pieceAt(2).height, lastHeight: A.tip().height });
+  const { models, ...top } = A.modelStats();
+  assert.deepEqual(top, { stored: 3, firstHeight: A.pieceAt(2).height, lastHeight: A.tip().height });
+  assert.deepEqual(models, [{ name: MODEL.name, root: M.root, size: M.size, pieces: 3, base: 0, ...top }]);
 });
 
 const B = open("b");
@@ -175,7 +181,7 @@ test("a node with the model file fills its blocks with the lowest missing pieces
   assert.equal(B.useModelFile(wrong).ok, false);
   assert.equal(B.buildTemplate(miner).data, undefined);
   assert.equal(B.useModelFile(file.subarray(0, file.length - 1)).ok, false);
-  assert.deepEqual(B.useModelFile(file), { ok: true, root: M.root, stored: 0, firstHeight: null, lastHeight: null });
+  assert.deepEqual(B.useModelFile(file), { ok: true, root: M.root, name: MODEL.name, index: 0, stored: 0, pieces: 3, firstHeight: null, lastHeight: null });
   mine(B, 1);
   noPieces = B.tip().height - 1;
   // that block took all three: a 3 MB allowance holds them easily
@@ -234,7 +240,8 @@ test("API: the model, its pieces as raw bytes, block summaries, status, full blo
   const m = await get("/api/model");
   assert.equal(m.status, 200);
   assert.deepEqual(m.body, { network: PARAMS.network, name: "test model", root: M.root, size: M.size, pieceBytes: PIECE_BYTES, pieces: 3, stored: 3,
-    firstHeight: noPieces + 1, lastHeight: noPieces + 2 });
+    firstHeight: noPieces + 1, lastHeight: noPieces + 2,
+    models: [{ name: "test model", root: M.root, size: M.size, pieces: 3, base: 0, stored: 3, firstHeight: noPieces + 1, lastHeight: noPieces + 2 }] });
 
   for (let i = 0; i < 3; i++) {
     const r = await fetch(`${base}/api/model/piece/${i}`);
@@ -308,4 +315,62 @@ test("a follower re-checks pieces it syncs from a peer, and forwards complete bl
   await until(() => pub.tip().id === follower.tip().id, "the peer takes the forwarded block");
   assert.equal(stored(pub), 3);
   assert.deepEqual(Buffer.from(pub.pieceAt(1).data), Buffer.from(pieceOf(file, 1)));
+});
+
+// ---- two models: piece numbers run across them (model 2's piece j is piece 3 + j) ----
+const file2 = new Uint8Array(PIECE_BYTES + 777).map((_, k) => (k * 13 + 5 + (k >> 7)) & 255);
+const M2 = manifestOf(file2);
+const MODEL2 = { name: "second test model", root: M2.root, size: M2.size, pieces: M2.pieces };
+const entry2 = (j, over = {}) => ({ i: 3 + j, b: b64(pieceOf(file2, j)), p: proofOf(M2.leaves, j), ...over });
+/** Like blockWith, with each leaf taken from the right model's own tree. */
+function blockWith2(chain, data) {
+  const tpl = chain.buildTemplate(miner, { time: ++clock });
+  const ids = tpl.txs.map((j) => txId(parseTx(j)));
+  const leaves = data.map((d) => pieceLeaf(d.i < 3 ? d.i : d.i - 3, Buffer.from(String(d.b), "base64")));
+  return { header: { ...tpl.header, root: merkleRoot([...ids, ...leaves]) }, txs: tpl.txs, data };
+}
+
+test("two models: a later model's pieces carry on the numbering, are checked against their own fingerprint, and old numbers keep their meaning", async (t) => {
+  PARAMS.models = [MODEL, MODEL2];
+  t.after(() => { PARAMS.models = [MODEL]; });
+  const C = open("two");
+  mine(C, 1);
+  const refuse = (data, re) => { assert.throws(() => C.addBlock(blockWith2(C, data), { skipPow: true }), re); clock--; };
+  refuse([entry2(0, { p: proofOf(M.leaves, 0) })], /piece 3 does not match the model fingerprint \(second test model\)/); // first model's proof
+  refuse([{ ...entry(0), i: 3 }], /piece 3/); // first model's bytes under a second-model number
+  refuse([entry2(1, { b: b64(new Uint8Array(PIECE_BYTES)) })], /piece 4 must be 777 bytes, not 65536/);
+  refuse([{ ...entry2(1), i: 5 }], /piece 5 is out of range \(the network's models have 5 pieces\)/);
+  C.addBlock(blockWith2(C, [entry2(1), entry(1)]), { skipPow: true });
+  assert.deepEqual(Buffer.from(C.pieceAt(4).data), Buffer.from(pieceOf(file2, 1)));
+  const st = C.modelStats();
+  assert.equal(st.stored, 1); // the first model's count at the top level, as before
+  assert.deepEqual(st.models.map((m) => [m.name, m.base, m.stored]), [[MODEL.name, 0, 1], [MODEL2.name, 3, 1]]);
+
+  // a node with both files fills the first model before the second, lowest numbers first
+  assert.equal(C.useModelFile(file2).index, 1);
+  assert.equal(C.useModelFile(file).index, 0);
+  assert.deepEqual(C.buildTemplate(miner, { time: clock + 1 }).data.map((d) => d.i), [0, 2, 3]);
+  mine(C, 1);
+  assert.deepEqual(C.modelStats().models.map((m) => m.stored), [3, 2]);
+  assert.equal(C.buildTemplate(miner, { time: clock + 1 }).data, undefined);
+
+  // the API serves each piece with the leaf of its own model's tree, and lists both models
+  const api = createApi({ chain: C, log: () => {} });
+  const server = createServer((req, res) => api(req, res, new URL(req.url, "http://x")));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const r = await fetch(`${base}/api/model/piece/3`);
+  assert.equal(r.headers.get("x-piece-leaf"), M2.leaves[0]);
+  assert.deepEqual(Buffer.from(await r.arrayBuffer()), Buffer.from(pieceOf(file2, 0)));
+  const m = await (await fetch(`${base}/api/model`)).json();
+  assert.deepEqual(m.models.map((x) => [x.name, x.base, x.pieces, x.stored]), [[MODEL.name, 0, 3, 3], [MODEL2.name, 3, 2, 2]]);
+  C.db.close();
+});
+
+test("the second network model is exactly models/stories110m.sanm, rebuilt from Karpathy's file", { skip: !existsSync(new URL("../models/stories110m.sanm", import.meta.url)) && "no stories110M file (node tools/ai/convert.mjs --model stories110M)" }, () => {
+  const man = manifestOf(readFileSync(new URL("../models/stories110m.sanm", import.meta.url)));
+  assert.deepEqual({ root: man.root, size: man.size, pieces: man.pieces }, { root: MODEL_STORIES110M.root, size: MODEL_STORIES110M.size, pieces: MODEL_STORIES110M.pieces });
+  const manifest = JSON.parse(readFileSync(new URL("../models/stories110m.json", import.meta.url), "utf8"));
+  assert.equal(manifest.root, MODEL_STORIES110M.root);
 });

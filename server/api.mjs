@@ -2,7 +2,7 @@
 import { randomBytes as nodeRandom } from "node:crypto";
 import { headerBytes, powTarget, parseTx, txId } from "../lib/tx.mjs";
 import { isAddress, decodeAddress } from "../lib/crypto.mjs";
-import { PARAMS, COIN, asset as assetInfo, fmtAsset } from "../lib/params.mjs";
+import { PARAMS, COIN, asset as assetInfo, fmtAsset, pieceSlot } from "../lib/params.mjs";
 import { PIECE_BYTES, pieceLeaf } from "../lib/ai/pieces.mjs";
 
 const MAX_BODY = 600_000;
@@ -183,6 +183,7 @@ export function createApi({ chain, miner, faucet, peer, alarm = null, trustProxy
         return send(res, 200, {
           ...blockSummary(b), prev: b.prev, header: b.block.header, pow: b.pow, work: b.work, txs, ...(pieces ? { pieces } : {}),
           next: chain.blockAt(b.height + 1)?.id || null, confirmations: chain.tip().height - b.height + 1,
+          ...(b.block.alarm ? { alarm: b.block.alarm } : {}),
         }), true;
       }
       if (p.startsWith("/api/tx/") && req.method === "GET") {
@@ -259,7 +260,7 @@ export function createApi({ chain, miner, faucet, peer, alarm = null, trustProxy
       if (p === "/api/model" && req.method === "GET") {
         const m = PARAMS.model;
         if (!m) return send(res, 404, { error: "this network carries no model" }), true;
-        return send(res, 200, { network: PARAMS.network, name: m.name, root: m.root, size: m.size, pieceBytes: PIECE_BYTES, pieces: m.pieces, ...chain.modelStats() }), true;
+        return send(res, 200, { network: PARAMS.network, name: m.name, root: m.root, size: m.size, pieceBytes: PIECE_BYTES, pieces: m.pieces, ...chain.modelStats() }), true; // the first model at the top level; every model in `models` (piece numbers base … base + pieces - 1)
       }
       if (p.startsWith("/api/model/piece/") && (req.method === "GET" || req.method === "HEAD")) {
         if (!PARAMS.model) return send(res, 404, { error: "this network carries no model" }), true;
@@ -271,7 +272,7 @@ export function createApi({ chain, miner, faucet, peer, alarm = null, trustProxy
           "content-type": "application/octet-stream", "content-length": data.length,
           "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*",
           "access-control-expose-headers": "x-piece-height, x-piece-leaf", "x-content-type-options": "nosniff",
-          "x-piece-height": String(row.height), "x-piece-leaf": pieceLeaf(row.i, row.data),
+          "x-piece-height": String(row.height), "x-piece-leaf": pieceLeaf(pieceSlot(row.i).local, row.data),
         });
         res.end(req.method === "HEAD" ? undefined : data);
         return true;
@@ -344,7 +345,8 @@ export function createApi({ chain, miner, faucet, peer, alarm = null, trustProxy
       // ---------- the Q-day alarm ----------
       if (p === "/api/alarm" && req.method === "GET") {
         if (!alarm) return send(res, 503, { error: "this node runs no alarm" }), true;
-        return send(res, 200, alarm.status()), true;
+        const f = chain.frozenSince();
+        return send(res, 200, { ...alarm.status(), frozen: f ? { height: f.height, alarm: f.alarm } : null }), true;
       }
       // offer a proof: the practice key is checked and answered, a real alarm fires on its first valid proof
       if (p === "/api/alarm" && req.method === "POST") {

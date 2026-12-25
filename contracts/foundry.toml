@@ -6,6 +6,8 @@ solc_version = "0.8.28"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 2000
+# QuantumVault.t.sol reads the vectors made by lib/vault.mjs (tools/vault-vectors.mjs)
+fs_permissions = [{ access = "read", path = "../test/fixtures" }]
 
 [fuzz]
 runs = 5000

@@ -1,0 +1,3 @@
+SANCTUM release key
+algorithm SLH-DSA-SHA2-128s (NIST FIPS 205)
+public key 1daf7c260a4836ac41417eabfba9404c15818906ec49859317ae93761ceb4e46

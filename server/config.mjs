@@ -8,5 +8,12 @@ export function siteConfig(local) {
   // the bridge contract once tools/deploy-bridge.mjs has put it on chain (config/bridge-<chainId>.json, public anyway)
   const bf = new URL(`../config/bridge-${c.chainId || 4663}.json`, import.meta.url);
   const b = existsSync(bf) ? JSON.parse(readFileSync(bf, "utf8")) : null;
-  return { ...c, buyUrl: fill(c.buyUrl), chartUrl: fill(c.chartUrl), bridge: b ? { contract: b.contract, chainId: b.chainId } : null, local: !!local };
+  // the Quantum Vault once tools/deploy-vault.mjs has put it on chain (config/vault-<chainId>.json)
+  const vf = new URL(`../config/vault-${c.chainId || 4663}.json`, import.meta.url);
+  const v = existsSync(vf) ? JSON.parse(readFileSync(vf, "utf8")) : null;
+  return {
+    ...c, buyUrl: fill(c.buyUrl), chartUrl: fill(c.chartUrl), local: !!local,
+    bridge: b ? { contract: b.contract, chainId: b.chainId } : null,
+    vault: v ? { contract: v.contract, chainId: v.chainId } : null,
+  };
 }

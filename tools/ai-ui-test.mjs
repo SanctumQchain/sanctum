@@ -105,7 +105,7 @@ async function shot(page, name, full = false) {
   is((await t(p, "#m-pieces")) === `${info.pieces} / ${info.pieces}`, `${tag}: every piece is on chain`, await t(p, "#m-pieces"));
   is((await t(p, "#m-fp")).startsWith(info.root.slice(0, 10)), `${tag}: the fingerprint is shown`, await t(p, "#m-fp"));
   is(await p.$(`#m-blocks a[href="/block/${info.firstHeight}"]`) !== null, `${tag}: the blocks link to the explorer`);
-  is(/Load the model from the chain \(17\.6 MB\)/.test(await t(p, "#load")), `${tag}: the load button says what it downloads`, await t(p, "#load"));
+  is(/Load stories15M from the chain \(17\.6 MB\)/.test(await t(p, "#load")), `${tag}: the load button says what it downloads`, await t(p, "#load"));
   is(await p.$eval("#write", (e) => e.disabled), `${tag}: nothing can be written before the model is checked`);
   await shot(p, "ai-desktop-before.png");
 
@@ -210,7 +210,7 @@ await refused("refused: a piece that does not hash to its block's record", corru
 await refused("refused: a corrupted piece breaks the fingerprint", corrupt(false), /Refused\. The pieces add up to the fingerprint .* but the chain's rules say/);
 await refused("refused: a node announcing another fingerprint", (r) => {
   if (!r.url().endsWith("/api/model")) return false;
-  fetch(r.url()).then((res) => res.json()).then((j) => r.respond({ status: 200, contentType: "application/json", body: JSON.stringify({ ...j, root: "ab".repeat(32) }) }));
+  fetch(r.url()).then((res) => res.json()).then((j) => r.respond({ status: 200, contentType: "application/json", body: JSON.stringify(first(j, { root: "ab".repeat(32) })) }));
   return true;
 }, /Nothing will be loaded/, null);
 
@@ -220,11 +220,11 @@ await refused("refused: a node announcing another fingerprint", (r) => {
   await p.setRequestInterception(true);
   p.on("request", (r) => {
     if (!r.url().endsWith("/api/model")) return r.continue();
-    fetch(r.url()).then((res) => res.json()).then((j) => r.respond({ status: 200, contentType: "application/json", body: JSON.stringify({ ...j, stored: 100, lastHeight: j.firstHeight + 1 }) }));
+    fetch(r.url()).then((res) => res.json()).then((j) => r.respond({ status: 200, contentType: "application/json", body: JSON.stringify(first(j, { stored: 100, lastHeight: j.firstHeight + 1 })) }));
   });
   await p.reload({ waitUntil: "networkidle2" });
   await p.waitForFunction(() => document.querySelector("#m-say").classList.contains("warn"), { timeout: 30000 });
-  is(/^The chain holds 100 of 269 pieces so far/.test(await t(p, "#m-say")) && (await p.$eval("#load", (e) => e.disabled)) && (await t(p, "#m-pieces")) === "100 / 269", `${tag}: says so and does not load`, await t(p, "#m-say"));
+  is(/^The chain holds 100 of 269 pieces of stories15M so far/.test(await t(p, "#m-say")) && (await p.$eval("#load", (e) => e.disabled)) && (await t(p, "#m-pieces")) === "100 / 269", `${tag}: says so and does not load`, await t(p, "#m-say"));
   is((await p.$$("#lattice i.on")).length === 100, `${tag}: the lattice shows what is on chain`);
   await p.close();
 }
@@ -254,10 +254,64 @@ for (const [w, h] of [[390, 844], [360, 780]]) {
   await p.close();
 }
 
+// ---------- the second model: picked, loaded from the chain, writes what Node writes ----------
+const big = info.models?.[1];
+if (!big) console.log("- this node carries one model; the picker is not tested");
+else if (big.stored < big.pieces) console.log(`- ${big.name}: ${big.stored} of ${big.pieces} pieces on chain so far; run again once every piece is in a block (BASE=…)`);
+else {
+  const p = await open("/ai"), tag = `/ai ${big.name}`;
+  await canLoad(p);
+  is((await p.$$("#m-pick button")).length === info.models.length, `${tag}: one button per model`);
+  await click(p, '#m-pick button[data-k="1"]');
+  await p.waitForFunction((n) => document.querySelector("#m-name").textContent === n && !document.querySelector("#load").disabled, { timeout: 30000 }, big.name);
+  const n = big.pieces.toLocaleString("en-US");
+  is((await t(p, "#m-pieces")) === `${n} / ${n}` && (await p.$$("#lattice i")).length === big.pieces && (await p.$("#lattice.dense")) !== null, `${tag}: every piece is on chain, drawn small`, await t(p, "#m-pieces"));
+  is((await t(p, "#m-fp")).startsWith(big.root.slice(0, 10)), `${tag}: its own fingerprint is shown`, await t(p, "#m-fp"));
+  is(new RegExp(`Load ${big.name} from the chain \\(${(big.size / 1e6).toFixed(1)} MB\\)`).test(await t(p, "#load")), `${tag}: the load button names it and its size`, await t(p, "#load"));
+  is(/large download/.test(await t(p, "#m-say")), `${tag}: it warns of the large download`, await t(p, "#m-say"));
+  const t0 = Date.now();
+  await click(p, "#load");
+  await p.waitForFunction(() => __ai.st.ready, { timeout: 900000 });
+  const say = await t(p, "#m-say");
+  is(say.startsWith(`Checked: all ${n} pieces rebuild the fingerprint`), `${tag}: loaded and checked in ${((Date.now() - t0) / 1000).toFixed(0)} s`, say);
+  const asked = p.reqs.filter((u) => u.includes("/api/model/piece/")).map((u) => +u.split("/api/model/piece/")[1].split("?")[0]);
+  is(asked.length === big.pieces && Math.min(...asked) === big.base && Math.max(...asked) === big.base + big.pieces - 1, `${tag}: pieces ${big.base} to ${big.base + big.pieces - 1}, one request each`, `${asked.length} from ${Math.min(...asked)} to ${Math.max(...asked)}`);
+  const m110 = loadModel(new Uint8Array(readFileSync(join(HERE, "models", `${big.name.toLowerCase()}.sanm`))));
+  const o = { ...OPTS, steps: 40 };
+  const want110 = generate(m110, o);
+  await settings(p, o);
+  const before = p.reqs.length;
+  await write(p);
+  const story = await p.$eval("#story-o", (e) => e.textContent);
+  is(story === want110.text, `${tag}: the browser writes exactly what Node writes`, `${JSON.stringify(story.slice(0, 120))} vs ${JSON.stringify(want110.text.slice(0, 120))}`);
+  is((await t(p, "#reqs")) === "0" && p.reqs.length === before, `${tag}: nothing sent while writing`, await t(p, "#reqs"));
+  const r = await p.evaluate(() => __ai.st.last);
+  is(r && r.model === big.root && checkReceipt(m110, big.root, r).ok, `${tag}: Node accepts its receipt`, JSON.stringify(r).slice(0, 200));
+  await shot(p, `ai-desktop-${big.name}.png`);
+  // back to the first model: the page forgets the big one and offers the small one again
+  await click(p, '#m-pick button[data-k="0"]');
+  await p.waitForFunction(() => document.querySelector("#m-name").textContent === "stories15M" && !document.querySelector("#load").disabled, { timeout: 30000 });
+  is(!(await state(p)).ready && /stories15M/.test(await t(p, "#load")) && (await p.$eval("#write", (e) => e.disabled)), `${tag}: switching back asks to load the small model`, await t(p, "#load"));
+  is((await wide(p)) <= 0 && !p.errs.length, `${tag}: no sideways scroll, no errors`, p.errs.join(" | "));
+  await p.close();
+  // a phone shows the picker without scrolling sideways
+  const q = await open("/ai", 360, 780, true);
+  await canLoad(q);
+  await shot(q, "ai-360-pick.png");
+  const pick = await q.$eval("#m-pick", (e) => { const r = e.getBoundingClientRect(); return { right: r.right, w: innerWidth, hidden: e.hidden }; });
+  is(!pick.hidden && pick.right <= pick.w + 1 && (await wide(q)) <= 0 && !q.errs.length, `/ai 360: the picker fits`, JSON.stringify(pick));
+  await q.close();
+}
+
 await browser.close();
 node?.kill();
 console.log(bad ? `${bad} failed` : "all passed");
 process.exit(bad ? 1 : 0);
+
+// the node's answer with the first model changed, at the top and in the list of models
+function first(j, change) {
+  return { ...j, ...change, models: j.models?.map((m, k) => (k ? m : { ...m, ...change })) };
+}
 
 function tamper(out) {
   if (typeof out === "string") return out.length ? out.slice(0, -1) + (out.at(-1) === "a" ? "b" : "a") : "x";

@@ -20,8 +20,9 @@ import { startSync } from "./server/sync.mjs";
 import { createMcpEndpoint } from "./server/mcp.mjs";
 import { startBridge } from "./server/bridge.mjs";
 import { startAlarm } from "./server/alarm.mjs";
+import { FREEZES } from "./lib/alarm.mjs";
 import { siteConfig } from "./server/config.mjs";
-import { PARAMS, useNetwork, applyGenesisParams } from "./lib/params.mjs";
+import { PARAMS, useNetwork, applyGenesisParams, modelList } from "./lib/params.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const ROOT = join(HERE, "public");
@@ -40,19 +41,17 @@ if (genesisJson?.params) applyGenesisParams({ network: genesisJson.network, ...g
 const genesis = genesisJson?.txs || [];
 const DATA = process.env.DATA_DIR || join(HERE, PARAMS.profile === "testnet" ? "data" : `data-${PARAMS.profile}`);
 const chain = new Chain({ dataDir: DATA, pow: powHash, log, genesis });
-// The network's AI model rides in the blocks, piece by piece. Every node checks and stores the pieces it receives; a
-// node with the model file (MODEL_FILE, default models/stories15m.sanm) also adds the missing ones to the blocks it
-// builds, after the transfers. MODEL_PIECES=0: check and store only.
-if (PARAMS.model) {
-  const file = process.env.MODEL_FILE || join(HERE, "models", "stories15m.sanm");
-  const want = PARAMS.model.root.slice(0, 16);
-  if (process.env.MODEL_PIECES === "0") log(`[model] MODEL_PIECES=0: this node checks and stores the pieces of ${PARAMS.model.name} it receives, it adds none`);
-  else if (!existsSync(file)) log(`[model] no model file at ${file}: this node checks and stores pieces, it adds none`);
-  else {
-    const r = chain.useModelFile(readFileSync(file));
-    if (r.ok) log(`[model] ${file} matches the network fingerprint ${want}…: ${r.stored}/${PARAMS.model.pieces} pieces on chain, new blocks carry the missing ones`);
-    else log(`[model] ${file} does NOT match the network fingerprint (file ${String(r.root).slice(0, 16)}…, network ${want}…): it adds no pieces`);
-  }
+// The network's AI models ride in the blocks, piece by piece. Every node checks and stores the pieces it receives; a
+// node with a model's file (models/<name>.sanm; MODEL_FILE overrides the first model's path) also adds the missing ones
+// to the blocks it builds, after the transfers, first model first. MODEL_PIECES=0: check and store only.
+for (const m of modelList()) {
+  const file = (m.index === 0 && process.env.MODEL_FILE) || join(HERE, "models", `${m.name.toLowerCase()}.sanm`);
+  const want = m.root.slice(0, 16);
+  if (process.env.MODEL_PIECES === "0") { log(`[model] MODEL_PIECES=0: this node checks and stores the pieces of ${m.name} it receives, it adds none`); continue; }
+  if (!existsSync(file)) { log(`[model] no file for ${m.name} at ${file}: this node checks and stores its pieces, it adds none`); continue; }
+  const r = chain.useModelFile(readFileSync(file));
+  if (r.ok && r.index === m.index) log(`[model] ${file} matches ${m.name} ${want}…: ${r.stored}/${m.pieces} pieces on chain, new blocks carry the missing ones`);
+  else log(`[model] ${file} does NOT match ${m.name} (file ${String(r.root).slice(0, 16)}…, network ${want}…): it adds no pieces`);
 }
 let faucet = null, miner = null, peer = null;
 // the testnet runs a faucet unless FAUCET=0; a multi-asset network only with FAUCET=1 (never on Mainnet Beta)
@@ -70,6 +69,17 @@ if (minerOn) {
 if (PEER) peer = startSync(chain, PEER, { log });
 // the Q-day alarm: three keys nobody holds; a valid signature for one is public proof that its curve fell
 const alarm = startAlarm({ dataDir: DATA, peer: PEER, log });
+// The q-day breaker (lib/chain.mjs): a fired spend or supply alarm goes into this node's next block, and from that block
+// on every node refuses transfers. An alarm that arrives inside a block is kept by this node's alarm as well.
+const armBreaker = () => {
+  if (chain.frozenSince()) { chain.pendingAlarm = null; return; }
+  const a = alarm.status().alarms.find((x) => x.fired && x.proof && FREEZES.includes(x.id));
+  chain.pendingAlarm = a ? a.proof : null;
+};
+armBreaker();
+alarm.on(armBreaker);
+chain.on((ev) => { if (ev.type === "block" && ev.alarm) alarm.offer(ev.alarm, "block"); if (ev.type === "rollback") armBreaker(); });
+{ const f = chain.frozenSince(); if (f) log(`[q-day] spends are frozen since block ${f.height} (${f.alarm} alarm)`); }
 const api = createApi({ chain, miner, faucet, peer, alarm, trustProxy: process.env.TRUST_PROXY === "1", isPublic: PUBLIC, log });
 // /mcp: read-only tools for AI agents, answered from this node's own API
 const mcp = createMcpEndpoint({ base: `http://127.0.0.1:${PORT}`, trustProxy: process.env.TRUST_PROXY === "1" });
@@ -98,10 +108,11 @@ const ROUTES = {
   "/": "/index.html", "/explorer": "/explorer.html", "/wallet": "/wallet.html", "/mine": "/mine.html",
   "/docs": "/docs.html", "/verify": "/verify.html", "/whitepaper": "/whitepaper.html", "/faucet": "/wallet.html", "/bridge": "/bridge.html",
   "/dashboard": "/dashboard.html", "/qday": "/qday.html", "/agents": "/agents.html", "/letter": "/letter.html", "/ai": "/ai.html",
+  "/vault": "/vault.html",
 };
 
 // pages that read other chains straight from the browser (the node never sees what they ask)
-const EXTRA_CONNECT = { "/qday.html": ["https://robinhood-rpc.publicnode.com", "https://ethereum-rpc.publicnode.com"] };
+const EXTRA_CONNECT = { "/qday.html": ["https://robinhood-rpc.publicnode.com", "https://ethereum-rpc.publicnode.com"], "/vault.html": ["https://robinhood-rpc.publicnode.com"] };
 function csp(path, data) {
   if (!path.endsWith(".html")) return "frame-ancestors 'self'";
   const hashes = [...data.toString("utf8").matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]

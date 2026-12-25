@@ -52,6 +52,15 @@ body.vf .ai-head h1 { font-size: clamp(2.8rem, 6.2vw, 5.7rem); max-width: 11ch; 
 .lattice i.on { border: 1px solid rgba(232, 233, 237, .08); background: linear-gradient(180deg, #2a2c30, #17181b 52%, #222428); }
 .lattice i.got { border-color: rgba(255, 255, 255, .5); background: linear-gradient(180deg, #ffffff 0%, #e3e5e9 30%, #9ea2a9 50%, #7c8087 56%, #d3d6db 100%); box-shadow: 0 0 10px -2px rgba(240, 242, 246, .55), inset 0 1px 0 #fff; }
 .lattice i.hit { transform: scale(1.18); }
+.lattice.dense { --c: 7px; gap: 2px; padding: 12px; }
+.lattice.dense i { border-radius: 2px; }
+.lattice.dense i.hit { transform: none; }
+.m-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.m-pick button { display: inline-flex; align-items: baseline; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--q); font: 400 12px var(--mono); cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
+.m-pick button b { font-weight: 500; color: var(--ice); }
+.m-pick button:hover { border-color: var(--ice); }
+.m-pick button.on { border-color: rgba(255, 255, 255, .55); background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03)); color: var(--ice); }
+.m-pick button:disabled { opacity: .45; cursor: default; }
 .lattice i.bad { border-color: rgba(255, 141, 120, .8); background: #3a1712; box-shadow: 0 0 10px rgba(255, 141, 120, .5); }
 
 .m-prog { display: flex; align-items: center; gap: 14px; margin-top: 18px; }

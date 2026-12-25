@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SANCTUM Quantum Vault</title>
+<meta name="description" content="A vault on Robinhood Chain for ETH, USDG and $SANCQ1. Funds leave only with a hash-based one-time signature made in your browser; elliptic-curve keys cannot move them. New, experimental, with deposit caps.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="SANCTUM"><meta property="og:image" content="https://sanctumchain.network/img/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="SANCTUM: a private chain whose payments stay sealed even after quantum computers arrive."><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
+<link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/app.css?v=2"><link rel="stylesheet" href="/css/vault.css?v=1">
+<script src="/config.js"></script>
+</head>
+<body>
+<header class="top"></header>
+<main class="wrap"><div class="inner">
+  <div class="page-head">
+    <div><span class="cap">SANCTUM Quantum Vault · Robinhood Chain · experimental</span><h1 class="h-l" style="margin-top:14px">Opened by hashes.<br><em>Not by curves.</em></h1>
+      <p class="lead">Keep ETH, USDG or $SANCQ1 on Robinhood Chain in a vault that opens only with a hash-based one-time signature, made in this tab from 24 words. Elliptic-curve keys cannot move what is inside: not the wallet that deposited, not the contract's admin.</p></div>
+    <div class="side"><span class="pill-live" id="netpill">connecting</span><span class="cap" id="netinfo"></span></div>
+  </div>
+  <div class="callout vt-beta">New and experimental. Audited internally; no outside firm has audited it yet. Deposits are capped per token during the beta, and the admin can pause new deposits. Keep amounts small.</div>
+  <div id="app"></div>
+
+  <section class="vt-how" aria-labelledby="vt-how-h">
+    <span class="cap" id="vt-how-h">How it works</span>
+    <div class="vt-grid">
+      <div><b>24 words, made here</b><p>The vault secret is 32 random bytes made in this browser and written down as 24 words. The words never leave the tab and are not stored: you type them again on every visit. Anyone holding them can withdraw.</p></div>
+      <div><b>One key, one signature</b><p>Every withdrawal is signed with a Winternitz one-time key (W-OTS+ over keccak256, w = 16: 67 hash chains, 2,144 bytes) and names the next key. The contract checks the signature against the stored hash of the key, then moves to the next one.</p></div>
+      <div><b>Anyone can send it</b><p>Your wallet, or any other account, sends the signed withdrawal and pays its gas. The signature fixes the vault, the key number, the token, the amount, the receiver and the next key, so the sender cannot change any of them.</p></div>
+      <div><b>What it does not cover</b><p>The vault guards what is inside it. Coins in your ordinary wallet still rest on its elliptic-curve key, and so does the gas you pay to send. Quantum computers threaten elliptic-curve signatures; against a hash function the best known quantum attack, Grover's search, halves its strength in bits: keccak256 keeps about 128.</p></div>
+    </div>
+  </section>
+</div></main>
+<footer class="foot"></footer>
+<script type="module" src="/js/vault.js?v=1"></script>
+</body>
+</html>

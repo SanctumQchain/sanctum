@@ -28,6 +28,7 @@
     <a href="#token"><span>12</span>Bridge and $SANCQ1</a>
     <a href="#agents"><span>13</span>Agents</a>
     <a href="#status"><span>14</span>Current status</a>
+    <a href="#vault"><span>15</span>Quantum Vault</a>
   </aside>
   <article class="doc">
     <section id="intro">
@@ -166,10 +167,10 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
         <tr><td>POST /api/mining/submit</td><td>{ job, nonce } → accepted block</td></tr>
         <tr><td>POST /api/faucet</td><td>{ address } → testnet coins (one per address per 12 h)</td></tr>
         <tr><td>GET /api/sync/blocks?from=</td><td>raw blocks for peers, model pieces included</td></tr>
-        <tr><td>GET /api/alarm</td><td>the Q-day alarm: the three keys nobody holds, whether each has fired, and the proof if it has</td></tr>
+        <tr><td>GET /api/alarm</td><td>the Q-day alarm: the three keys nobody holds, whether each has fired, the proof if it has, and whether transfers are frozen</td></tr>
         <tr><td>POST /api/alarm</td><td>offer a proof <code>{alarm, note, R, s}</code>: the practice key is checked and answered, a real key fires on its first valid proof</td></tr>
-        <tr><td>GET /api/model</td><td>the network's model: name, fingerprint, size, pieces stored and the blocks that hold them</td></tr>
-        <tr><td>GET /api/model/piece/:i</td><td>one 64 KB piece of the model as raw bytes, with the block that holds it; see <a class="ac" href="/ai">Private AI</a></td></tr>
+        <tr><td>GET /api/model</td><td>the network's models, one entry each: name, fingerprint, size, pieces stored and the blocks that hold them</td></tr>
+        <tr><td>GET /api/model/piece/:i</td><td>one 64 KB piece as raw bytes, with the block that holds it; piece numbers run on from one model to the next; see <a class="ac" href="/ai">Private AI</a></td></tr>
         <tr><td>POST /mcp</td><td>read-only tools for AI agents (MCP over HTTP), see <a class="ac" href="#agents">Agents</a></td></tr>
       </table>
     </section>
@@ -187,6 +188,8 @@ PEER=&lt;node url&gt; npm start            # follow another node, verify every b
       <p>Put plainly: a future quantum computer could tell which of the sixteen ring members a recorded input really spent, and in principle forge new spends. It could not tell who received a payment sent to a <code>sancq1</code> address, or how much. Perigee moves spend proofs to hash-based constructions to close the first two gaps. The <a class="ac" href="/qday">Q-Day drill</a> shows the difference between the two addresses on payments made in your browser.</p>
       <p><b>Wallets of a connected account.</b> An EVM account shows its public key with its first transaction, and a quantum computer could compute the private key from it. A wallet made from that account's signature alone would open with it. So the seed takes two things: the signature and a password that never leaves your browser and is on no chain. The password goes through Argon2id (64 MiB, 3 passes, 4 lanes), salted with the signature, and every guess costs that much again. What is left to attack is the password, so take the suggested one or something as long. Nobody can reset it. A wallet made from 24 words does not depend on any EVM account.</p>
       <p><b>The Q-day alarm.</b> Three public keys whose secret nobody holds, each a hash-to-curve point (RFC 9380): one on secp256k1, the curve of Bitcoin, Ethereum and Robinhood Chain wallet keys; one on ristretto255, the curve of SANCTUM spend keys; and H, the generator of SANCTUM amounts. A proof is a Schnorr signature over a short note, <code>e = SHA-512(tag ‖ id ‖ point ‖ R ‖ note) mod n</code>, valid when <code>s·G = R + e·P</code>, so firing an alarm never hands the secret to anyone else. Every node checks a proof on its own, keeps the first valid one for each key, reads its peer's alarms and checks them again, and every page shows a fired alarm. A practice key with a published secret lets anyone watch the flow on <a class="ac" href="/qday#alarm">/qday</a>. Silence proves nothing on its own; a fired alarm is public proof. Code: <code>lib/alarm.mjs</code>, <code>server/alarm.mjs</code>, <code>tools/alarm.mjs</code>.</p>
+      <p><b>The Q-day breaker.</b> If the spend key or the amount generator H fires, the next block carries the proof and no transfers, and from that block on every node refuses every transfer, so forged spends and forged amounts cannot enter the chain. The secp256k1 alarm does not freeze SANCTUM: it is about the wallet keys of other chains. Every SANCTUM key comes from the 24 words through a hash, so the words can still show whose coins are whose. The rules that would move frozen coins to new keys are written in <a class="ac" href="https://github.com/SanctumQchain/sanctum/blob/main/docs/PERIGEE.md" target="_blank" rel="noopener">docs/PERIGEE.md</a> and are not live yet. Code: <code>lib/chain.mjs</code>.</p>
+      <p><b>Signed releases.</b> A release lists the SHA-256 of every file at one commit and is signed with SLH-DSA-SHA2-128s (NIST FIPS 205), a signature built only from hashes. The public key is <code>releases/KEY.txt</code>; <code>node tools/release.mjs verify</code> checks a checkout against it.</p>
       <div class="callout">The code is new. It has been audited internally; no outside firm has audited it yet. <span class="only-t">Treat the testnet as an experiment.</span><span class="only-b">Treat Mainnet Beta as a beta and keep amounts small.</span></div>
     </section>
 
@@ -229,6 +232,27 @@ claude mcp add sanctum-wallet -- node "$PWD/agent/stdio.mjs"</pre>
         <li><b>Planned:</b> Perigee: hash-based spend proofs and full-chain anonymity, specified and reviewed in public.</li>
         <li><b>After an outside audit:</b> mainnet from a fresh genesis with Perigee active at block one.</li>
       </ul>
+    </section>
+
+    <section id="vault">
+      <h2><small>15 · Quantum Vault</small>Funds only a hash-based signature moves</h2>
+      <p>The Quantum Vault is a contract on Robinhood Chain, <code>contracts/src/QuantumVault.sol</code>, for ETH and ERC-20 tokens such as USDG and $SANCQ1. Funds leave a vault only with a hash-based one-time signature; elliptic-curve keys cannot move them, including the account that deposited and the contract's admin. The <a class="ac" href="/vault">vault page</a> makes the keys and signs in your browser (<code>lib/vault.mjs</code>).</p>
+      <table>
+        <tr><th>Part</th><th>What it is</th></tr>
+        <tr><td>vault secret</td><td>32 random bytes written down as 24 words; never sent, never stored by the page</td></tr>
+        <tr><td>one-time key</td><td>W-OTS+ over keccak256, w = 16: 64 message chains and 3 checksum chains. Key i comes from the secret, the chain id, the contract, the vault number and i, so the same words never reuse a key on another deployment</td></tr>
+        <tr><td>signature</td><td>67 chain values, 2,144 bytes. The contract hashes each to the end of its chain and compares the hash of the results with the stored key hash</td></tr>
+        <tr><td>message</td><td>keccak256 of the chain id, the contract, the vault, the key number, the token, the amount, the receiver and the next key</td></tr>
+        <tr><td>vault id</td><td>keccak256 of the chain id, the contract, the hash of key 0 and a salt. The 24 words bring it back; the key number is read from the contract</td></tr>
+        <tr><td>gas</td><td>about 150,000 to 195,000 per withdrawal on a Robinhood Chain fork (2,340 bytes of calldata), plus the L1 data fee</td></tr>
+      </table>
+      <ul>
+        <li><b>One key, one signature.</b> Every withdrawal names the next key. A one-time key that signs two different messages gets weaker, so the page keeps what it signed and, until it lands, offers only to send that same withdrawal again. A valid signature always uses up its key, even when the payout fails (a token or a receiver that refuses it): the funds then stay in the vault.</li>
+        <li><b>Anyone can send it.</b> Your wallet or any other account sends the signed withdrawal and pays the gas. It cannot change where the funds go.</li>
+        <li><b>The admin</b> can pause new deposits and set a cap per token. No function lets it block, delay or take a withdrawal. There is no upgrade, no sweep and no fee.</li>
+        <li><b>Limits.</b> The vault guards what is inside it, not your ordinary wallet or the gas you pay. Anyone with the 24 words can withdraw. Tokens sent to the contract without <code>deposit</code> stay there for good, and rebasing tokens are not supported.</li>
+      </ul>
+      <div class="callout">New and experimental. Audited internally; no outside firm has audited it yet. Deposits are capped per token during the beta. Not deployed yet.</div>
     </section>
   </article>
 </div>

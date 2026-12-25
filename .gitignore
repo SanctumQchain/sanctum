@@ -73,3 +73,6 @@ tools/kit/
 
 # raw model downloads (float32 weights, 60 MB): only the converted int8 file in models/ is kept
 models/src/
+# stories110M as int8 is 124 MB, over GitHub's 100 MB file limit: rebuilt with `node tools/ai/convert.mjs --model stories110M`
+# (byte for byte, fingerprint in lib/params.mjs) and copied to the server by hand
+models/stories110m.sanm

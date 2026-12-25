@@ -57,7 +57,7 @@ node tools/miner.mjs --node <url> --address <sancq1… address> --threads 4
 | `models/` | `stories15m.sanm` (int8 conversion of Andrej Karpathy's stories15M, MIT, see `LICENSE-stories15M.txt`) and its manifest |
 | `agent/` | the agent wallet: an MCP server with spending limits, and its command line |
 | `server/` | HTTP API, built-in miner, node wallets (faucet, bridge), bridge service, peer sync |
-| `contracts/` | `SanctumBridge.sol` (Robinhood Chain side of the bridge) and its Foundry tests |
+| `contracts/` | `SanctumBridge.sol` (Robinhood Chain side of the bridge), `QuantumVault.sol` (see Quantum Vault) and their Foundry tests |
 | `public/` | site: landing, the app (`/dashboard`), explorer, wallet, mine, bridge, agents, Private AI, Q-Day drill, docs, whitepaper, verify, the developer's letter |
 | `tools/` | `build.mjs` (browser bundle), `genesis.mjs` (multi-asset reserve), `miner.mjs`, `deploy-bridge.mjs`, tests below |
 
@@ -102,6 +102,33 @@ node tools/evm-wallet-ui-test.mjs                                              #
 Bridge environment: `BRIDGE_RPC`, `BRIDGE_CONTRACT`, `BRIDGE_START_BLOCK`, `BRIDGE_TOKENS` (comma list),
 `BRIDGE_OPERATOR_KEY_FILE`, `BRIDGE_SEED_FILE`, `BRIDGE_RH_CONFIRMATIONS`, `BRIDGE_POLL_MS`, `GENESIS_FILE`.
 Keys default to `~/.config/sanctum/`.
+
+## Quantum Vault (Robinhood Chain)
+
+`contracts/src/QuantumVault.sol` holds ETH and ERC-20 tokens (USDG, $SANCQ1, others within their caps) in vaults whose
+funds leave only with a hash-based one-time signature: Winternitz W-OTS+ over keccak256, w = 16, 67 chains, 2,144
+bytes. Elliptic-curve keys cannot move them, not the account that deposited and not the admin. Every withdrawal names
+the next key, so each key signs once, and any account can send a signed withdrawal and pay its gas. The 24 words of the
+vault secret are all a vault needs to come back; the key number is read from the contract. `/vault` is the page; keys
+are made and used in the tab (`lib/vault.mjs`).
+
+- A valid signature always uses up its key, even when the payout fails (a token or a receiver that refuses it): the
+  funds stay and `WithdrawFailed` is emitted, so a published signature never stays usable for a second message.
+- One key, one message: if a signed withdrawal does not land, send the same one again. The page keeps it and refuses to
+  sign a different one with that key.
+- The admin can pause new deposits and set a cap per token, nothing else: no function lets it block, delay or take a
+  withdrawal. No upgrade, no sweep, no fee. Tokens sent to the contract outside `deposit` stay there; rebasing tokens
+  are not supported.
+- Gas on a Robinhood Chain fork: about 150,000 to 195,000 per withdrawal (2,340 bytes of calldata), plus the L1 data fee.
+- New and experimental, with deposit caps during the beta. Audited internally; no outside firm has audited it yet. Not deployed yet.
+
+```
+(cd contracts && forge test --match-contract QuantumVault)   # unit + fuzz tests, and the vectors lib/vault.mjs made
+node tools/vault-vectors.mjs                                 # rewrite test/fixtures/vault-vectors.json (only on purpose)
+node tools/vault-e2e.mjs                                     # local anvil fork: deploy, deposit, withdraw, key change, restore
+node tools/vault-ui-test.mjs                                 # the /vault page with an injected wallet (needs a local node)
+node tools/deploy-vault.mjs [--go]                           # plan, then deploy with caps; deposits stay paused until --deposits open
+```
 
 ## Agents
 
@@ -154,6 +181,12 @@ node tools/alarm.mjs fire wallets <secret> "note"   # if you can sign for a real
 
 Code: `lib/alarm.mjs`, `server/alarm.mjs`. API: `GET /api/alarm`, `POST /api/alarm`.
 
+**The q-day breaker.** A fired `spend` or `supply` alarm goes into the next block (`block.alarm`, committed in the
+header root), and from that block on every node refuses transfers, so a quantum computer cannot take coins. Blocks keep
+coming; rolling the block back thaws the chain. Every key comes from the 24 words through hashes, so the words alone
+can prove which frozen outputs are whose (`lib/recovery.mjs`). The claim rules and the Perigee upgrade are specified in
+[docs/PERIGEE.md](docs/PERIGEE.md).
+
 ## Private AI
 
 [/ai](https://sanctumchain.network/ai) runs a small open model inside the browser tab, so what you type is never sent
@@ -171,6 +204,31 @@ node tools/ai/run.mjs --check '<receipt json>'
 ```
 
 It writes short, simple English stories for children. It does not answer questions or remember anything.
+
+A second, larger model follows it in the blocks: **stories110M**, also by Andrej Karpathy (MIT), seven times the
+parameters, 124 MB in 1,892 pieces (`PARAMS.models`; piece numbers continue after stories15M's, so every earlier block
+stays valid). Its file is too large for GitHub, so rebuild it from Karpathy's checkpoint; the conversion is
+reproducible and gives the same fingerprint on every machine:
+
+```
+node tools/ai/convert.mjs --model stories110M      # models/src/stories110M.bin from huggingface.co/karpathy/tinyllamas
+node tools/ai/run.mjs "Once upon a time" --model stories110M
+```
+
+## Signed releases
+
+Releases are signed with SLH-DSA-SHA2-128s (NIST FIPS 205), a hash-based signature: a computer that breaks elliptic
+curves still cannot forge one. A signature covers the exact tree of one git commit: the SHA-256 of every tracked file
+goes into a manifest, and the commit id plus the manifest's SHA-256 are signed. The public key is in
+[`releases/KEY.txt`](releases/KEY.txt), each signature in `releases/<commit>.json` (`releases/` itself is not part of
+what is signed).
+
+```
+node tools/release.mjs verify            # the commit you have checked out
+node tools/release.mjs verify --all      # every signed release
+```
+
+Code: `lib/release.mjs`, `tools/release.mjs`.
 
 ## Tests
 

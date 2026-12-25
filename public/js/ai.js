@@ -53,7 +53,8 @@ function paintMeter() {
 for (const f of ["300 16px Outfit", "500 16px Outfit", "400 13px 'Geist Mono'"]) document.fonts?.load(f, "a\u0100").catch(() => {});
 
 // ---------- state ----------
-const st = { info: null, expect: null, saved: null, ready: false, loading: false, writing: false, checking: false, id: 0, last: null, poll: 0 };
+const st = { info: null, list: [], k: 0, expect: null, saved: null, ready: false, loading: false, writing: false, checking: false, id: 0, last: null, poll: 0 };
+try { st.k = Math.max(0, Number(localStorage.getItem("sanctum.ai.model")) || 0); } catch {}
 const mb = (b) => `${(b / 1e6).toFixed(1)} MB`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
@@ -73,15 +74,20 @@ async function readChain() {
     st.poll = setTimeout(readChain, 20000);
     return;
   }
-  st.info = info;
+  // a node may carry several models (piece numbers run across them); the page shows the one picked, first by default
+  st.list = info.models?.length ? info.models : [{ ...info, base: 0 }];
+  if (st.k >= st.list.length) st.k = 0;
+  const mi = (st.info = { network: info.network, ...st.list[st.k] });
   try { AI.useNetwork(info.network); } catch {}
-  st.expect = AI.PARAMS.network === info.network ? AI.PARAMS.model?.root || null : null;
+  const rules = AI.PARAMS.models || (AI.PARAMS.model ? [AI.PARAMS.model] : []);
+  st.expect = AI.PARAMS.network === info.network ? rules[st.k]?.root || null : null;
+  paintPick();
   paintInfo();
-  if (!st.expect) { check("rule", "bad", "none here"); return refuse(`This page does not carry a fingerprint for the network <code>${esc(info.network)}</code>, so it has nothing to check the model against. Nothing will be loaded.`); }
-  if (info.root !== st.expect) { check("node", "bad", "differs"); return refuse(`The node announces the fingerprint <code>${esc(short(info.root, 10, 8))}</code>, but the chain's rules compiled into this page say <code>${esc(short(st.expect, 10, 8))}</code>. Nothing will be loaded.`); }
-  if (info.stored < info.pieces) {
+  if (!st.expect) { check("rule", "bad", "none here"); return refuse(`This page does not carry a fingerprint for ${esc(mi.name || "this model")} on the network <code>${esc(info.network)}</code>, so it has nothing to check the model against. Nothing will be loaded.`); }
+  if (mi.root !== st.expect) { check("node", "bad", "differs"); return refuse(`The node announces the fingerprint <code>${esc(short(mi.root, 10, 8))}</code>, but the chain's rules compiled into this page say <code>${esc(short(st.expect, 10, 8))}</code>. Nothing will be loaded.`); }
+  if (mi.stored < mi.pieces) {
     dot("warn");
-    say(`The chain holds ${num(info.stored)} of ${num(info.pieces)} pieces so far. Loading opens once every piece is in a block; this page checks again every 20 seconds.`, "warn");
+    say(`The chain holds ${num(mi.stored)} of ${num(mi.pieces)} pieces of ${esc(mi.name)} so far. Loading opens once every piece is in a block; this page checks again every 20 seconds.`, "warn");
     $("#load").disabled = true;
     st.poll = setTimeout(readChain, 20000);
     return;
@@ -90,11 +96,36 @@ async function readChain() {
   if (st.ready) return;
   st.saved = await idbGet(st.expect).catch(() => null);
   $("#load").disabled = false;
-  $("#load-t").textContent = st.saved ? `Load the saved copy (${mb(info.size)})` : `Load the model from the chain (${mb(info.size)})`;
+  $("#load-t").textContent = st.saved ? `Load the saved copy (${mb(mi.size)})` : `Load ${mi.name} from the chain (${mb(mi.size)})`;
   $("#refetch").hidden = !st.saved;
   say(st.saved
     ? "A copy checked on an earlier visit is saved in this browser. It is checked against the fingerprint again before it is used."
-    : `Every piece is in a block. Loading downloads ${num(info.pieces)} pieces from this node and checks them in this tab.`);
+    : `Every piece is in a block. Loading downloads ${num(mi.pieces)} pieces from this node and checks them in this tab.${mi.size > 50e6 ? " It is a large download, and it writes more slowly than the small model." : ""}`);
+}
+
+// the model buttons: one per model the node carries, with its size
+function paintPick() {
+  const box = $("#m-pick");
+  box.hidden = st.list.length < 2;
+  if (box.hidden) return;
+  box.innerHTML = st.list.map((m, k) => `<button type="button" data-k="${k}" class="${k === st.k ? "on" : ""}" aria-pressed="${k === st.k}"${st.loading || st.writing ? " disabled" : ""}><b>${esc(m.name)}</b>${mb(m.size)}</button>`).join("");
+  $$("button", box).forEach((b) => (b.onclick = () => {
+    const k = Number(b.dataset.k);
+    if (k === st.k || st.loading || st.writing) return;
+    st.k = k;
+    try { localStorage.setItem("sanctum.ai.model", String(k)); } catch {}
+    // the other model is not loaded yet: the writer forgets the one it held, and its last receipt goes with it
+    st.ready = false; st.saved = null; st.last = null;
+    worker?.terminate(); worker = null; waits.clear();
+    $("#lattice").innerHTML = "";
+    $("#story-t").hidden = true; $("#story-ph").hidden = false;
+    $("#story-ph").textContent = "Load the model and press Write. The story appears here, written by this device.";
+    $("#rc-out").innerHTML = `<p class="rc-empty">Write a story and its receipt appears here.</p>`;
+    $("#rc-copy").disabled = true;
+    checksReset();
+    writerOn();
+    readChain();
+  }));
 }
 
 function paintInfo() {
@@ -112,6 +143,7 @@ function paintInfo() {
   $("#h-fp").textContent = `fingerprint ${short(i.root, 10, 8)}`;
   $("#h-blocks").textContent = i.firstHeight == null ? "not in a block yet" : `${i.name || "model"} · blocks ${num(i.firstHeight)} to ${num(i.lastHeight)}`;
   const lat = $("#lattice");
+  lat.classList.toggle("dense", i.pieces > 600);
   if (lat.children.length !== i.pieces) lat.innerHTML = "<i></i>".repeat(i.pieces);
   [...lat.children].forEach((c, k) => { if (!c.classList.contains("got")) c.classList.toggle("on", k < i.stored); });
   progress(st.ready ? i.pieces : 0);
@@ -141,14 +173,14 @@ const refused = (msg) => Object.assign(new Error(msg), { bad: true });
 
 // Download every piece (six at a time), hash it as it lands and put it in place.
 async function download() {
-  const { pieces: K, size } = st.info, P = AI.PIECE_BYTES;
+  const { pieces: K, size } = st.info, P = AI.PIECE_BYTES, base = st.info.base || 0;
   const file = new Uint8Array(size), leaves = new Array(K);
   let next = 0, done = 0, failed = false;
   const one = async (i) => {
     for (let attempt = 0; ; attempt++) {
       let r;
       // the fingerprint in the address keeps a browser cache from mixing pieces of two different models
-      try { r = await fetch(`/api/model/piece/${i}?fp=${st.expect.slice(0, 16)}`); }
+      try { r = await fetch(`/api/model/piece/${base + i}?fp=${st.expect.slice(0, 16)}`); }
       catch (e) { if (attempt < 3) { await sleep(800 * (attempt + 1)); continue; } throw new Error(`piece ${i} could not be downloaded (${e.message})`); }
       if (!r.ok) { if (attempt < 3 && r.status >= 500) { await sleep(800 * (attempt + 1)); continue; } throw new Error(`the node answered ${r.status} for piece ${i}`); }
       const b = new Uint8Array(await r.arrayBuffer());

@@ -9,7 +9,7 @@
 <meta property="og:title" content="Private AI on SANCTUM · your words stay in this tab"><meta property="og:description" content="A small open model, kept in SANCTUM's blocks, that writes inside your browser. Nothing you type is sent anywhere.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
-<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/verify.css?v=5"><link rel="stylesheet" href="/css/labs.css?v=1"><link rel="stylesheet" href="/css/ai.css?v=1">
+<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/verify.css?v=5"><link rel="stylesheet" href="/css/labs.css?v=1"><link rel="stylesheet" href="/css/ai.css?v=2">
 <script src="/config.js"></script>
 </head>
 <body class="vf ai">
@@ -33,6 +33,7 @@
       <div class="desk-chain">
         <div class="desk-h"><span class="ai-cap"><i class="ai-dot" id="m-dot"></i>The model on the chain</span><span class="ai-cap dim2" id="m-net">…</span></div>
         <h2 class="m-name" id="m-name">Reading the chain…</h2>
+        <div class="m-pick" id="m-pick" role="group" aria-label="Which model" hidden></div>
         <dl class="m-kv">
           <div><dt>Size</dt><dd id="m-size">…</dd></div>
           <div><dt>Fingerprint</dt><dd><code id="m-fp">…</code><button class="ai-ic" id="m-fp-copy" type="button" aria-label="Copy the full fingerprint" title="Copy the full fingerprint" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="2"/><path d="M3 11V4a1 1 0 0 1 1-1h7"/></svg></button></dd></div>
@@ -131,8 +132,8 @@
       </article>
       <article class="vf-card ai-credit">
         <span class="vf-card-t">Credits</span>
-        <p><b>stories15M</b> by Andrej Karpathy, from <a class="link" href="https://github.com/karpathy/llama2.c" target="_blank" rel="noopener">llama2.c</a>, released under the MIT license. Trained on <a class="link" href="https://arxiv.org/abs/2305.07759" target="_blank" rel="noopener">TinyStories</a> by Ronen Eldan and Yuanzhi Li, Microsoft Research, 2023.</p>
-        <p>Converted to 8-bit integers by SANCTUM with <code>tools/ai/convert.mjs</code>. The license travels with it as <a class="link" href="https://github.com/SanctumQchain/sanctum/blob/main/models/LICENSE-stories15M.txt" target="_blank" rel="noopener">models/LICENSE-stories15M.txt</a> in the public repository.</p>
+        <p><b>stories15M</b> and <b>stories110M</b> by Andrej Karpathy, from <a class="link" href="https://github.com/karpathy/llama2.c" target="_blank" rel="noopener">llama2.c</a>, released under the MIT license. Trained on <a class="link" href="https://arxiv.org/abs/2305.07759" target="_blank" rel="noopener">TinyStories</a> by Ronen Eldan and Yuanzhi Li, Microsoft Research, 2023.</p>
+        <p>Converted to 8-bit integers by SANCTUM with <code>tools/ai/convert.mjs</code>. The license travels with them as <a class="link" href="https://github.com/SanctumQchain/sanctum/blob/main/models/LICENSE-stories15M.txt" target="_blank" rel="noopener">models/LICENSE-stories15M.txt</a> and <a class="link" href="https://github.com/SanctumQchain/sanctum/blob/main/models/LICENSE-stories110M.txt" target="_blank" rel="noopener">models/LICENSE-stories110M.txt</a> in the public repository.</p>
       </article>
     </div>
   </div>
@@ -173,6 +174,6 @@ node tools/ai/run.mjs --check '{"v":1,"model":"…",…}'</code></pre>
 
 </main>
 <footer class="foot"></footer>
-<script type="module" src="/js/ai.js?v=1"></script>
+<script type="module" src="/js/ai.js?v=2"></script>
 </body>
 </html>

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Converts Andrej Karpathy's stories15M (llama2.c legacy checkpoint, float32) and the llama2.c tokenizer into one
-// SANCTUM model file: models/stories15m.sanm (format: lib/ai/model.mjs) plus its manifest models/stories15m.json.
+// Converts one of Andrej Karpathy's story models (llama2.c legacy checkpoint, float32: stories15M, stories110M) and the
+// llama2.c tokenizer into one SANCTUM model file: models/<name>.sanm (format: lib/ai/model.mjs) plus its manifest
+// models/<name>.json, <name> in lower case.
+//   node tools/ai/convert.mjs [--model stories15M]
 //   node tools/ai/convert.mjs [--src models/src] [--out models]
 // Reproducible: the same inputs give byte-identical output (no timestamps, no randomness, fixed key order), so the
 // fingerprint in the manifest is the same on every machine. The written file is loaded back and checked before
@@ -22,7 +24,10 @@ const EPS = 1e-5;
 const sha256hex = (b) => createHash("sha256").update(b).digest("hex");
 
 // ---- read the llama2.c checkpoint ----
-const ckptBytes = readFileSync(join(SRC, "stories15M.bin"));
+const MODEL = arg("--model", "stories15M");
+if (!/^stories\d+[MK]$/.test(MODEL)) throw new Error(`unknown model ${MODEL}`);
+const BASE = MODEL.toLowerCase();
+const ckptBytes = readFileSync(join(SRC, `${MODEL}.bin`));
 const tokBytes = readFileSync(join(SRC, "tokenizer.bin"));
 const hdr = new DataView(ckptBytes.buffer, ckptBytes.byteOffset, 28);
 const [dim, hidden, L, nHeads, nKv, vocabRaw, seqLen] = Array.from({ length: 7 }, (_, i) => hdr.getInt32(4 * i, true));
@@ -73,12 +78,12 @@ function quantize(w) {
 }
 
 const meta = {
-  name: "stories15M", by: "Andrej Karpathy", license: "MIT",
+  name: MODEL, by: "Andrej Karpathy", license: "MIT",
   trainedOn: "TinyStories (Ronen Eldan and Yuanzhi Li, Microsoft Research, 2023)",
   source: "https://huggingface.co/karpathy/tinyllamas",
   tokenizer: "https://github.com/karpathy/llama2.c (tokenizer.bin, MIT)",
   quantized: `int8, groups of ${GROUP}`,
-  sourceSha256: { "stories15M.bin": sha256hex(ckptBytes), "tokenizer.bin": sha256hex(tokBytes) },
+  sourceSha256: { [`${MODEL}.bin`]: sha256hex(ckptBytes), "tokenizer.bin": sha256hex(tokBytes) },
 };
 
 const sections = [["meta", new TextEncoder().encode(JSON.stringify(meta))], ["tok.scr", scores], ["tok.off", offs], ["tok.str", tokStr]];
@@ -125,13 +130,13 @@ for (const m of ["wq", "w2"]) {
   if (worst > 0.5 + 1e-6) throw new Error(`${m}: dequantized weight off by ${worst} steps`);
 }
 const manifest = {
-  name: "stories15M", file: "stories15m.sanm", by: meta.by, license: meta.license, trainedOn: meta.trainedOn,
+  name: MODEL, file: `${BASE}.sanm`, by: meta.by, license: meta.license, trainedOn: meta.trainedOn,
   source: meta.source, quantized: meta.quantized, format: `SANM v${VERSION}`,
   config: { dim, hiddenDim: hidden, nLayers: L, nHeads, nKvHeads: nKv, vocabSize: V, seqLen, groupSize: GROUP },
   ...manifestOf(file),
 };
 mkdirSync(OUT, { recursive: true });
-writeFileSync(join(OUT, "stories15m.sanm"), file);
-writeFileSync(join(OUT, "stories15m.json"), JSON.stringify(manifest, null, 2) + "\n");
-console.log(`wrote ${join(OUT, "stories15m.sanm")}: ${file.length} bytes, ${manifest.pieces} pieces`);
+writeFileSync(join(OUT, `${BASE}.sanm`), file);
+writeFileSync(join(OUT, `${BASE}.json`), JSON.stringify(manifest, null, 2) + "\n");
+console.log(`wrote ${join(OUT, `${BASE}.sanm`)}: ${file.length} bytes, ${manifest.pieces} pieces`);
 console.log(`fingerprint ${manifest.root}`);
