@@ -112,7 +112,7 @@ const ROUTES = {
 };
 
 // pages that read other chains straight from the browser (the node never sees what they ask)
-const EXTRA_CONNECT = { "/qday.html": ["https://robinhood-rpc.publicnode.com", "https://ethereum-rpc.publicnode.com"], "/vault.html": ["https://robinhood-rpc.publicnode.com"] };
+const EXTRA_CONNECT = { "/index.html": ["https://robinhood-rpc.publicnode.com", "https://raw.githubusercontent.com"], "/qday.html": ["https://robinhood-rpc.publicnode.com", "https://ethereum-rpc.publicnode.com"], "/vault.html": ["https://robinhood-rpc.publicnode.com"] };
 function csp(path, data) {
   if (!path.endsWith(".html")) return "frame-ancestors 'self'";
   const hashes = [...data.toString("utf8").matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]

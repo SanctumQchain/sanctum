@@ -3,7 +3,7 @@
 // what is checked is the committed tree, not whatever sits in the working folder.
 //   node tools/release.mjs sign [commit]     sign (default HEAD), write releases/<commit>.json
 //   node tools/release.mjs verify [commit]   check releases/<commit>.json against that commit and releases/KEY.txt
-//   node tools/release.mjs verify --all      check every signed release
+//   node tools/release.mjs verify --all      check every signed release (releases/INDEX.txt lists them oldest first)
 // The signing seed lives in ~/.config/sanctum/release-slhdsa.seed (made on first use, chmod 600) and is never printed.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, chmodSync } from "node:fs";
@@ -16,6 +16,7 @@ import { signRelease, verifyRelease, releaseKeys, EXCLUDED, ALGORITHM, SEED_BYTE
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = join(ROOT, "releases");
 const KEY_TXT = join(DIR, "KEY.txt");
+const INDEX_TXT = join(DIR, "INDEX.txt");
 const SEED_FILE = process.env.RELEASE_SEED_FILE || join(homedir(), ".config/sanctum/release-slhdsa.seed");
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, maxBuffer: 1 << 30 });
 
@@ -57,6 +58,9 @@ if (cmd === "sign") {
   const t0 = Date.now();
   const rec = signRelease({ commit, files: filesAt(commit), seed: s });
   writeFileSync(join(DIR, `${commit}.json`), JSON.stringify(rec, null, 2) + "\n");
+  // INDEX.txt lists signed commits oldest first, so the site can show the newest ones (the server has no git history)
+  const idx = existsSync(INDEX_TXT) ? readFileSync(INDEX_TXT, "utf8").split("\n").filter(Boolean) : [];
+  if (!idx.includes(commit)) writeFileSync(INDEX_TXT, [...idx, commit].join("\n") + "\n");
   const check = verifyRelease(rec, { files: filesAt(commit), publicKey: pk });
   console.log(`signed ${commit.slice(0, 12)} · ${rec.files} files · manifest ${rec.manifestSha256.slice(0, 16)}… · ` +
     `${Buffer.from(rec.signature, "base64").length} byte signature in ${((Date.now() - t0) / 1000).toFixed(1)} s · check ${check.ok ? "ok" : "FAILED " + check.reason}`);

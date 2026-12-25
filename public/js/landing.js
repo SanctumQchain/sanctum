@@ -477,6 +477,117 @@ addEventListener("scroll", onScroll, { passive: true });
 addEventListener("resize", onScroll);
 onScroll();
 
+// ---------- proof: what holds after Q-day, checked row by row as the panel scrolls in ----------
+// Rows 01–03 read the node, 04 checks SLH-DSA release signatures in this browser against the key on GitHub,
+// 05 reads the Quantum Vault contract from Robinhood Chain. Nothing is filled in by hand: a row that cannot be
+// read says so and is not counted as passed.
+const PROOF_RPC = "https://robinhood-rpc.publicnode.com"; // allowed for the landing in the CSP (server.mjs EXTRA_CONNECT)
+const proof = (() => {
+  const panel = $("#qp-panel");
+  if (!panel) return { stats() {} };
+  const S = window.SITE || {}, list = $("#qp-list"), scan = $(".qp-scan", panel);
+  const short = (h) => `${h.slice(0, 6)}…${h.slice(-4)}`;
+  const set = (id, v, html = false) => { const el = $("#" + id); if (el) el[html ? "innerHTML" : "textContent"] = v; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let height = 0, state = "ready";
+  const live = () => set("qp-live", height ? `block ${num(height)} · ${state}` : state);
+  if (S.github) {
+    $("#qp-rel-go").href = `${S.github}/tree/main/releases`;
+    $("#qp-perigee").href = `${S.github}/blob/main/docs/PERIGEE.md`;
+  }
+  const kemPaint = (st) => {
+    set("qp-kem", `${num(st.quantumOutputs)} / ${num(st.outputs)}`);
+    if (st.params) set("qp-kem-s", `outputs paid to sancq1 addresses · ${st.params.kem}`);
+  };
+  const status = api("/api/status");
+  const rpc = (method, params) => fetch(PROOF_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })
+    .then((r) => r.json()).then((j) => { if (j.error || j.result == null) throw new Error("rpc"); return j.result; });
+  const checks = {
+    kem: () => status.then((st) => { kemPaint(st); return { ok: st.params?.kem === "ML-KEM-768" }; }),
+    amount: () => status.then((st) => {
+      set("qp-amt", `${st.params.rangeBits}-bit`);
+      set("qp-amt-s", `range proofs · trusted setup: ${st.params.trustedSetup}`);
+      return { ok: st.params.trustedSetup === "none" && st.params.rangeBits > 0 };
+    }),
+    alarm: () => api("/api/alarm").then((a) => {
+      const keys = a.alarms.filter((x) => !x.practice), fired = keys.filter((x) => x.fired);
+      set("qp-alarm", fired.length ? "fired" : "silent");
+      set("qp-alarm-s", fired.length ? `${fired.map((x) => x.name).join(", ")} · ${a.frozen ? `transfers frozen since block ${num(a.frozen.height)}` : "see the alarm"}`
+        : `${keys.length} keys watched · transfers ${a.frozen ? "frozen" : "not frozen"}`);
+      return { ok: !fired.length && !a.frozen };
+    }),
+    release: async () => {
+      const raw = S.github ? S.github.replace("https://github.com/", "https://raw.githubusercontent.com/") + "/main/releases/KEY.txt" : "";
+      const [r, lib, gh] = await Promise.all([
+        api("/api/releases"), import("/vendor/release.js"),
+        raw ? fetch(raw, { cache: "no-store" }).then((x) => (x.ok ? x.text() : null)).catch(() => null) : null,
+      ]);
+      if (!r.releases.length || !r.publicKey) throw new Error("no releases");
+      const t0 = performance.now();
+      const good = r.releases.filter((x) => lib.signatureValid(x, r.publicKey)).length;
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      const ghKey = gh && (/public key ([0-9a-f]{64})/.exec(gh) || [])[1];
+      const keyNote = !ghKey ? "GitHub not reachable from here: compare the key by hand" : ghKey === r.publicKey ? "the same key as on GitHub" : "NOT the key on GitHub";
+      set("qp-rel", `${good} / ${r.releases.length} valid`);
+      set("qp-rel-s", `${r.total > r.releases.length ? `newest ${r.releases.length} of ${r.total} · ` : ""}checked in your browser in ${ms} ms · key ${short(r.publicKey)}, ${keyNote}`);
+      return { ok: good === r.releases.length && (!ghKey || ghKey === r.publicKey) };
+    },
+    vault: async () => {
+      const c = S.vault?.contract;
+      if (!c) throw new Error("no vault");
+      const [code, paused] = await Promise.all([rpc("eth_getCode", [c, "latest"]), rpc("eth_call", [{ to: c, data: "0x60da3e83" }, "latest"])]);
+      const bytes = (code.length - 2) / 2, open = BigInt(paused) === 0n;
+      const link = `https://robinhoodchain.blockscout.com/address/${c}?tab=contract`;
+      set("qp-vault", open ? "deposits open" : "deposits paused");
+      set("qp-vault-s", `${num(bytes)} bytes of code at <a href="${esc(link)}" target="_blank" rel="noopener">${esc(short(c))}</a> · source verified on Blockscout`, true);
+      return { ok: bytes > 0 };
+    },
+  };
+  const rows = $$(".qp-row[data-check]", list).filter((r) => checks[r.dataset.check]);
+  const aim = (row) => { if (scan) scan.style.setProperty("--y", `${list.offsetTop + row.offsetTop + row.offsetHeight / 2}px`); };
+  async function run() {
+    state = "checking"; live();
+    panel.classList.add("run");
+    const jobs = rows.map((r) => checks[r.dataset.check]().catch(() => null));
+    let passed = 0, missing = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      row.classList.add("run"); aim(row);
+      const [res] = await Promise.all([jobs[i], wait(reduced ? 0 : 560)]);
+      row.classList.remove("run");
+      if (!res) {
+        missing++; row.classList.add("na");
+        const v = $(".qp-v code", row), s2 = $(".qp-v small", row);
+        if (v && v.textContent === "…") v.textContent = "not reachable";
+        if (s2) s2.textContent = "could not be read just now: reload to try again";
+      } else {
+        row.classList.add(res.ok ? "ok" : "bad", "on");
+        if (res.ok) passed++;
+      }
+      set("qp-score", `${passed} of ${i + 1} passed`);
+    }
+    const last = $$(".qp-row", list).at(-1);
+    if (last) aim(last);
+    await wait(reduced ? 0 : 500);
+    panel.classList.remove("run");
+    panel.classList.add("done");
+    set("qp-score", `${passed} of ${rows.length} live checks passed${missing ? ` · ${missing} not reachable` : ""}`);
+    state = "checked just now"; live();
+  }
+  status.then((st) => { height = st.height; live(); }).catch(() => { state = "node unreachable"; live(); });
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); run(); } }, { rootMargin: "0px 0px -15% 0px" });
+  io.observe(panel);
+  return {
+    // every block re-reads row 01 and the height; the other rows were checked once
+    stats(st) {
+      if (!st) return;
+      height = st.height || height;
+      if (state !== "ready") live();
+      if ($(".qp-row[data-check=kem]").classList.contains("ok")) kemPaint(st);
+    },
+  };
+})();
+
 // ---------- boot ----------
 chart();
 // the Q-day alarm, as this node sees it
@@ -489,7 +600,7 @@ api("/api/alarm").then((st) => {
 api("/api/status").then(paint).catch(() => { $("#live-status").textContent = "node unreachable"; $("#seal-live").textContent = "node unreachable"; });
 onChain((ev) => {
   if (ev.type === "block" && ev.stats) { seal.pulse(); if (vaultVis) vaultBlock(ev.stats); }
-  if (ev.stats) paint(ev.stats);
+  if (ev.stats) { paint(ev.stats); proof.stats(ev.stats); }
   if (ev.type === "block" || ev.type === "rollback") chart();
 });
 

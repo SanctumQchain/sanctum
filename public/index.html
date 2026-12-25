@@ -12,7 +12,7 @@
 <link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
 <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=5">
-<link rel="stylesheet" href="/css/landing.css?v=6">
+<link rel="stylesheet" href="/css/landing.css?v=7">
 <link rel="stylesheet" href="/css/labs.css?v=1">
 <script src="/config.js"></script>
 </head>
@@ -40,6 +40,69 @@
     <p class="seal-live"><i></i><span id="seal-live">connecting to node</span></p>
   </section>
 </div>
+
+<!-- proof: what holds after Q-day, each line read live, checked in the browser, or a command anyone can run -->
+<section class="qp" id="proof">
+  <div class="wrap">
+    <div class="hd"><span class="qp-eyebrow">Live checks · nothing typed in by hand</span><h2>What holds after Q&#8209;day, <em>checked as you watch.</em></h2><p>Each line is read from the running chain, checked by your own browser, or comes with a command you can run. The last one says plainly what is not sealed yet.</p></div>
+    <div class="qp-panel" id="qp-panel">
+      <div class="qp-top"><span class="cap"><i class="dot-live"></i><span id="qp-live">waiting to scroll in</span></span><span class="cap" id="qp-score">5 live checks</span></div>
+      <i class="qp-scan" aria-hidden="true"></i>
+      <ol class="qp-list" id="qp-list">
+        <li class="qp-row" data-check="kem">
+          <span class="qp-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="19"/><circle class="a" cx="22" cy="22" r="19"/><path class="c" d="M14.5 22.5l5 5L30 17"/></svg></span>
+          <span class="qp-k">01 · Receiver<small>NIST FIPS 203</small></span>
+          <div class="qp-t"><b>Who was paid: sealed with ML&#8209;KEM&#8209;768</b><span>Its security rests on lattices, not on elliptic curves, so Shor's algorithm has nothing to work on. A copy of the ledger archived today keeps the receiver closed after Q-day.</span></div>
+          <div class="qp-v"><code id="qp-kem">…</code><small id="qp-kem-s">outputs paid to sancq1 addresses</small></div>
+          <div class="qp-go"><span class="qp-chip">live from the node</span><a class="link" href="/qday">Run the Q-Day drill</a></div>
+        </li>
+        <li class="qp-row" data-check="amount">
+          <span class="qp-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="19"/><circle class="a" cx="22" cy="22" r="19"/><path class="c" d="M14.5 22.5l5 5L30 17"/></svg></span>
+          <span class="qp-k">02 · Amount<small>Pedersen commitments</small></span>
+          <div class="qp-t"><b>How much: hidden in commitments</b><span>A Pedersen commitment hides the amount, whatever computer looks at it. Range proofs show it is not negative, with no trusted setup behind them.</span></div>
+          <div class="qp-v"><code id="qp-amt">…</code><small id="qp-amt-s">range proofs · trusted setup</small></div>
+          <div class="qp-go"><span class="qp-chip">live from the node</span><a class="link" href="/explorer">Verify a transfer</a></div>
+        </li>
+        <li class="qp-row" data-check="alarm">
+          <span class="qp-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="19"/><circle class="a" cx="22" cy="22" r="19"/><path class="c" d="M14.5 22.5l5 5L30 17"/></svg></span>
+          <span class="qp-k">03 · Q-day alarm<small>three keys nobody holds</small></span>
+          <div class="qp-t"><b>Every node watches for the break</b><span>One key on the curve behind Bitcoin, Ethereum and Robinhood Chain wallets, two on SANCTUM's own. If anyone ever signs for a SANCTUM key, every node freezes transfers from that block.</span></div>
+          <div class="qp-v"><code id="qp-alarm">…</code><small id="qp-alarm-s">keys watched</small></div>
+          <div class="qp-go"><span class="qp-chip">live from the node</span><a class="link" href="/qday#alarm">See the alarm</a></div>
+        </li>
+        <li class="qp-row" data-check="release">
+          <span class="qp-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="19"/><circle class="a" cx="22" cy="22" r="19"/><path class="c" d="M14.5 22.5l5 5L30 17"/></svg></span>
+          <span class="qp-k">04 · Releases<small>NIST FIPS 205</small></span>
+          <div class="qp-t"><b>Every release signed with SLH&#8209;DSA</b><span>A hash-based signature: breaking elliptic curves does not help forge one. Your browser checks the newest signatures right here, against the key published on GitHub.</span></div>
+          <div class="qp-v"><code id="qp-rel">…</code><small id="qp-rel-s">signatures checked in your browser</small></div>
+          <div class="qp-go"><span class="qp-chip">in your browser</span><a class="link" id="qp-rel-go" href="/verify">Signatures on GitHub</a></div>
+        </li>
+        <li class="qp-row" data-check="vault">
+          <span class="qp-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="19"/><circle class="a" cx="22" cy="22" r="19"/><path class="c" d="M14.5 22.5l5 5L30 17"/></svg></span>
+          <span class="qp-k">05 · Quantum Vault<small>W-OTS+ on Robinhood Chain</small></span>
+          <div class="qp-t"><b>Funds no elliptic-curve key can move</b><span>They leave only with a hash-based one-time signature made from 24 words in your browser, the admin's key included. Beta caps 1,000 USDG and 0.5 ETH. Audited internally; no outside firm has audited it yet.</span></div>
+          <div class="qp-v"><code id="qp-vault">…</code><small id="qp-vault-s">read from Robinhood Chain</small></div>
+          <div class="qp-go"><span class="qp-chip">on Robinhood Chain</span><a class="link" href="/vault">Open the vault</a></div>
+        </li>
+        <li class="qp-row self" data-check="tls">
+          <span class="qp-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="19"/><path class="m" d="M16 17l5 5-5 5M23 28h6"/></svg></span>
+          <span class="qp-k">06 · Connection<small>X25519 + ML-KEM-768</small></span>
+          <div class="qp-t"><b>This site trades keys with ML&#8209;KEM&#8209;768 too</b><span>Both together, whenever your browser supports it, as current browsers do. Ask the server yourself with OpenSSL 3.5 or newer; the answer names the group.</span></div>
+          <div class="qp-v qp-cmd"><button class="qp-copy" type="button" data-copy-msg="Command copied" data-copy="openssl s_client -connect sanctumchain.network:443 -groups X25519MLKEM768 </dev/null | grep group" title="Copy the command"><code>openssl s_client -connect sanctumchain.network:443 -groups X25519MLKEM768 &lt;/dev/null | grep group</code><span>Copy</span></button></div>
+          <div class="qp-go"><span class="qp-chip">in your terminal</span></div>
+        </li>
+        <li class="qp-row not" data-check="sender">
+          <span class="qp-ring" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="19"/><path class="m" d="M15 22h14"/></svg></span>
+          <span class="qp-k">07 · Sender<small>ring of 16</small></span>
+          <div class="qp-t"><b>Who sent it: not sealed after Q&#8209;day yet</b><span>The sender hides in a ring of 16 that still rests on elliptic curves. A future quantum computer could point out the real sender, and in principle forge a spend; the alarm above freezes transfers if that happens. Perigee, the planned upgrade, moves spend proofs to hash-based proofs.</span></div>
+          <div class="qp-v"><code>Perigee</code><small>planned · the spec is public</small></div>
+          <div class="qp-go"><span class="qp-chip">not yet</span><a class="link" id="qp-perigee" href="/docs#quantum">Read the Perigee spec</a></div>
+        </li>
+      </ol>
+    </div>
+    <div class="qp-cta"><a class="b" href="/verify">Every claim, and how to check it</a></div>
+  </div>
+</section>
 
 <!-- why: lights up word by word as it is read -->
 <section class="why" id="why">
@@ -247,6 +310,6 @@
 </section>
 
 <footer class="foot"></footer>
-<script type="module" src="/js/landing.js?v=5"></script>
+<script type="module" src="/js/landing.js?v=6"></script>
 </body>
 </html>

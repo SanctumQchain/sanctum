@@ -229,13 +229,14 @@ node tools/release.mjs verify            # the commit you have checked out
 node tools/release.mjs verify --all      # every signed release
 ```
 
-Code: `lib/release.mjs`, `tools/release.mjs`.
+`GET /api/releases` serves the newest signed releases, and the homepage checks their signatures in the browser against the key in this repository. Code: `lib/release.mjs`, `tools/release.mjs`.
 
 ## Tests
 
 `npm test` (crypto, transfers, multi-asset rules, connected wallets, the Q-Day drill, the agent wallet, model pieces, the AI engine, and the attacks found in the internal audit) · `node tools/faucet-test.mjs` (end-to-end on a
 running node) · `node tools/ui-test.mjs` and `node tools/send-ui-test.mjs` (real browser) ·
-`node tools/beta-ui-test.mjs` (beta: faucet USDG, private USDG transfer, explorer verify) · `node tools/crawl.mjs`
+`node tools/beta-ui-test.mjs` (beta: faucet USDG, private USDG transfer, explorer verify) · `node tools/proof-ui-test.mjs`
+(the homepage live checks: node reads, release signatures in the browser, the vault on Robinhood Chain) · `node tools/crawl.mjs`
 (every page at three widths).
 
 Environment: `NETWORK`, `PORT`, `DATA_DIR`, `PUBLIC=1` (hide `/_*` work pages), `TRUST_PROXY=1` (behind a proxy), `MINER=0`,

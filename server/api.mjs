@@ -4,6 +4,8 @@ import { headerBytes, powTarget, parseTx, txId } from "../lib/tx.mjs";
 import { isAddress, decodeAddress } from "../lib/crypto.mjs";
 import { PARAMS, COIN, asset as assetInfo, fmtAsset, pieceSlot } from "../lib/params.mjs";
 import { PIECE_BYTES, pieceLeaf } from "../lib/ai/pieces.mjs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { ALGORITHM as RELEASE_ALGORITHM } from "../lib/release.mjs";
 
 const MAX_BODY = 600_000;
 // a block forwarded by a peer may carry up to maxBlockBytes of model pieces (base64) next to its transactions (hex)
@@ -47,6 +49,30 @@ function limiter(perMinute) {
 }
 
 // faucet drip per asset: 5 of the coin, 100 of a dollar asset
+// Signed releases (releases/ in the repository), read once: they only change with a deploy, which restarts the node.
+// The newest few go out whole, so a browser can check their SLH-DSA signatures against the key published on GitHub.
+const RELEASES = new URL("../releases/", import.meta.url);
+const RELEASES_SENT = 6;
+let releaseCache = null;
+function releaseList() {
+  if (releaseCache) return releaseCache;
+  try {
+    const key = /public key ([0-9a-f]{64})/.exec(readFileSync(new URL("KEY.txt", RELEASES), "utf8"))?.[1] || null;
+    const signed = readdirSync(RELEASES).filter((f) => /^[0-9a-f]{40}\.json$/.test(f)).map((f) => f.slice(0, 40));
+    const idx = existsSync(new URL("INDEX.txt", RELEASES))
+      ? readFileSync(new URL("INDEX.txt", RELEASES), "utf8").split("\n").filter((c) => signed.includes(c)) : [];
+    const order = [...idx, ...signed.filter((c) => !idx.includes(c)).sort()]; // oldest first
+    const releases = order.slice(-RELEASES_SENT).reverse().map((c) => {
+      const r = JSON.parse(readFileSync(new URL(`${c}.json`, RELEASES), "utf8"));
+      return { commit: r.commit, files: r.files, manifestSha256: r.manifestSha256, algorithm: r.algorithm, publicKey: r.publicKey, signature: r.signature };
+    });
+    releaseCache = { algorithm: RELEASE_ALGORITHM, publicKey: key, total: order.length, releases };
+  } catch {
+    releaseCache = { algorithm: RELEASE_ALGORITHM, publicKey: null, total: 0, releases: [] };
+  }
+  return releaseCache;
+}
+
 const dripOf = (a) => (PARAMS.multiAsset ? (assetInfo(a).ticker === "USDG" ? 100n : 5n) * 10n ** BigInt(assetInfo(a).decimals) : 5n * COIN);
 
 export function createApi({ chain, miner, faucet, peer, alarm = null, trustProxy = false, isPublic = false, log = console.log }) {
@@ -152,6 +178,7 @@ export function createApi({ chain, miner, faucet, peer, alarm = null, trustProxy
           peer: peer ? peer.url : null, serverTime: Math.floor(Date.now() / 1000),
         }), true;
       }
+      if (p === "/api/releases" && req.method === "GET") return send(res, 200, releaseList()), true;
       if (p === "/api/events") {
         res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-accel-buffering": "no" });
         res.write(`event: hello\ndata: ${JSON.stringify(chain.stats())}\n\n`);

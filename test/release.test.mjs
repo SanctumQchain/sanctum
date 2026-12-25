@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { signRelease, verifyRelease, manifestOf, releaseKeys, SEED_BYTES } from "../lib/release.mjs";
+import { readFileSync, readdirSync } from "node:fs";
+import { signRelease, verifyRelease, manifestOf, releaseKeys, signatureValid, SEED_BYTES } from "../lib/release.mjs";
 
 const enc = (s) => new TextEncoder().encode(s);
 const files = [
@@ -32,4 +33,24 @@ test("release signature: a changed file, a changed commit or another key is refu
   const other = Buffer.from(releaseKeys(new Uint8Array(SEED_BYTES).fill(7)).publicKey).toString("hex");
   assert.equal(verifyRelease(rec, { files, publicKey: other }).reason, "signed with a different key than the published one");
   assert.equal(verifyRelease({ ...rec, publicKey: other }, { files, publicKey: other }).reason, "the signature does not match");
+});
+
+test("release signature: signatureValid checks commit + manifest against the key, and refuses any change", () => {
+  const rec = signRelease({ commit, files, seed });
+  const pk = rec.publicKey;
+  assert.equal(signatureValid(rec, pk), true);
+  assert.equal(signatureValid({ ...rec, commit: "b".repeat(40) }, pk), false);
+  assert.equal(signatureValid({ ...rec, manifestSha256: "0".repeat(64) }, pk), false);
+  assert.equal(signatureValid(rec, "00".repeat(32)), false);
+  assert.equal(signatureValid({ ...rec, signature: "AAAA" }, pk), false);
+  assert.equal(signatureValid(null, pk), false);
+});
+
+test("release signature: every published release in releases/ is listed in INDEX.txt and signed by KEY.txt", () => {
+  const dir = new URL("../releases/", import.meta.url);
+  const key = /public key ([0-9a-f]{64})/.exec(readFileSync(new URL("KEY.txt", dir), "utf8"))[1];
+  const signed = readdirSync(dir).filter((f) => /^[0-9a-f]{40}\.json$/.test(f)).map((f) => f.slice(0, 40)).sort();
+  const idx = readFileSync(new URL("INDEX.txt", dir), "utf8").split("\n").filter(Boolean);
+  assert.deepEqual([...idx].sort(), signed);
+  for (const c of idx) assert.equal(signatureValid(JSON.parse(readFileSync(new URL(`${c}.json`, dir), "utf8")), key), true, c);
 });

@@ -155,7 +155,7 @@ function reveal() {
 
 document.addEventListener("click", (e) => {
   const c = e.target.closest("[data-copy]");
-  if (c) { e.preventDefault(); copy(c.dataset.copy, "Contract address copied"); }
+  if (c) { e.preventDefault(); copy(c.dataset.copy, c.dataset.copyMsg || "Contract address copied"); }
 });
 addEventListener("scroll", () => document.body.classList.toggle("scrolled", scrollY > 30), { passive: true });
 
