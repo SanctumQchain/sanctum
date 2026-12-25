@@ -26,11 +26,11 @@ await page.click("#go");
 await page.waitForSelector("#qaddr", { timeout: 20000 });
 const q = await page.$eval("#qaddr", (e) => e.textContent.trim());
 ok(q.startsWith("sancq1") && q.length > 1900, `quantum address ${q.length} chars`);
-await page.waitForFunction(() => /in sync/.test(document.querySelector("#syncmsg")?.textContent || ""), { timeout: 60000 });
+await page.waitForFunction(() => /in sync/.test(document.querySelector("#syncmsg")?.textContent || ""), { timeout: 60000, polling: 500 });
 ok(true, "wallet synced with chain");
 await page.click('.tabs button[data-t="faucet"]');
 await page.click("#drip");
-await page.waitForFunction(() => /On its way|faucet/i.test(document.querySelector("#dripmsg")?.textContent || ""), { timeout: 30000 });
+await page.waitForFunction(() => /On its way|faucet/i.test(document.querySelector("#dripmsg")?.textContent || ""), { timeout: 30000, polling: 500 });
 const drip = await page.$eval("#dripmsg", (e) => e.textContent);
 ok(/On its way/.test(drip), "faucet: " + drip.slice(0, 80));
 // reload → locked → unlock
@@ -46,7 +46,7 @@ const { recent } = await (await fetch(BASE + "/api/txs")).json();
 const txid = recent[0]?.id;
 await page.goto(`${BASE}/tx/${txid}`, { waitUntil: "networkidle2" });
 await page.click("#vbtn");
-await page.waitForFunction(() => /All checks passed|failed/.test(document.querySelector("#vlist")?.textContent || ""), { timeout: 60000 });
+await page.waitForFunction(() => /All checks passed|failed/.test(document.querySelector("#vlist")?.textContent || ""), { timeout: 60000, polling: 500 });
 const vtxt = await page.$eval("#vlist", (e) => e.innerText);
 ok(/All checks passed/.test(vtxt), "in-browser verify: " + vtxt.split("\n").at(-1));
 
