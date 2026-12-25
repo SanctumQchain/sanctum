@@ -479,6 +479,13 @@ onScroll();
 
 // ---------- boot ----------
 chart();
+// the Q-day alarm, as this node sees it
+api("/api/alarm").then((st) => {
+  const el = $("#nt-alarm"); if (!el) return;
+  const f = st.alarms.filter((a) => a.fired && !a.practice);
+  el.textContent = f.length ? `fired: ${f.map((a) => a.name).join(", ")}` : "silent";
+  el.classList.toggle("fired", f.length > 0);
+}).catch(() => { const el = $("#nt-alarm"); if (el) el.textContent = "node unreachable"; });
 api("/api/status").then(paint).catch(() => { $("#live-status").textContent = "node unreachable"; $("#seal-live").textContent = "node unreachable"; });
 onChain((ev) => {
   if (ev.type === "block" && ev.stats) { seal.pulse(); if (vaultVis) vaultBlock(ev.stats); }

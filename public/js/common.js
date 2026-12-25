@@ -130,7 +130,7 @@ function footer() {
       </div>
       <div class="cols">
         <div><h5>Network</h5><a href="/explorer">Explorer</a><a href="/dashboard">SANCTUM App</a><a href="/wallet">Wallet</a><a href="/agents">Agents</a><a href="/ai">Private AI</a><a href="/dashboard#/faucet" id="f-faucet">Test coins</a></div>
-        <div><h5>Learn</h5><a href="/docs">Documentation</a><a href="/verify">Verify</a><a href="/qday">Q-Day drill</a><a href="/whitepaper">Whitepaper</a><a href="/#lifecycle">How a payment works</a></div>
+        <div><h5>Learn</h5><a href="/docs">Documentation</a><a href="/verify">Verify</a><a href="/qday">Q-Day drill and alarm</a><a href="/whitepaper">Whitepaper</a><a href="/#lifecycle">How a payment works</a></div>
         <div><h5>Project</h5><a href="/letter">A letter from the dev</a><a href="/#roadmap">Roadmap</a><a href="/#why">Why SANCTUM</a><a href="/docs#api">Node API</a></div>
         <div><h5>Elsewhere</h5>${S.x ? `<a href="${esc(S.x)}" target="_blank" rel="noopener">X</a>` : soon("X")}${S.telegram ? `<a href="${esc(S.telegram)}" target="_blank" rel="noopener">Telegram</a>` : soon("Telegram")}${S.github ? `<a href="${esc(S.github)}" target="_blank" rel="noopener">GitHub</a>` : soon("GitHub")}</div>
       </div>
@@ -162,6 +162,17 @@ addEventListener("scroll", () => document.body.classList.toggle("scrolled", scro
 header();
 footer();
 reveal();
+
+// ---------- the Q-day alarm: if a key nobody holds is ever signed for, every page says so (styled here: not every page loads site.css) ----------
+api("/api/alarm").then((st) => {
+  if (!st?.anyFired || document.querySelector(".qd-banner")) return;
+  const names = st.alarms.filter((a) => a.fired).map((a) => a.name).join(", ");
+  const b = document.createElement("div");
+  b.className = "qd-banner"; b.setAttribute("role", "alert");
+  b.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;max-width:calc(100vw - 24px);padding:12px 14px 12px 18px;border:1px solid rgba(255,122,120,.6);border-radius:18px;background:rgba(40,10,10,.94);color:#ffd9d2;font:400 14.5px/1.4 system-ui,sans-serif";
+  b.innerHTML = `<span><b style="color:#fff;font-weight:600">Q-day alarm fired:</b> ${esc(names)}. Someone signed for a key nobody holds.</span><a href="/qday#alarm" style="flex:none;color:#fff;border:1px solid rgba(255,200,190,.5);border-radius:999px;padding:7px 14px;font-size:13.5px">What it means</a>`;
+  document.body.append(b);
+}).catch(() => {});
 
 // ---------- eye button on every password field (wallet and dashboard build their forms on the fly) ----------
 const EYE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 8S4.2 3.5 8 3.5 14.2 8 14.2 8 11.8 12.5 8 12.5 1.8 8 1.8 8z"/><circle cx="8" cy="8" r="2"/></svg>';

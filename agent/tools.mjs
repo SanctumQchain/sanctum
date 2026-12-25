@@ -60,6 +60,17 @@ export function chainTools(get, { verified = new Map() } = {}) {
       input: { properties: { address: { type: "string", maxLength: 3000, description: "sancq1…, sanc1… or 0x…" } }, required: ["address"] },
       async run({ address }) { const r = L.describeAddress(address); return { recognised: r.valid, kind: r.title, receiver: r.receiver, amount: r.amount, sender: r.sender, note: r.note }; },
     },
+    {
+      name: "qday_alarm", title: "Q-day alarm", annotations: RO,
+      description: "The Q-day alarm as this node sees it: three public keys whose secret nobody holds (wallet keys of Bitcoin, Ethereum and Robinhood Chain; SANCTUM spend keys; SANCTUM amounts). A valid signature for one is public proof that its curve was broken. Silence proves nothing on its own.",
+      input: { properties: {} },
+      async run() {
+        const st = await get("/api/alarm");
+        return { checked: new Date(st.checkedAt * 1000).toISOString(), any_fired: st.anyFired,
+          alarms: st.alarms.filter((a) => !a.practice).map((a) => ({ id: a.id, name: a.name, curve: a.curve, fired: a.fired, covers: a.covers, if_fired: a.ifFired, ...(a.fired ? { fired_at: new Date(a.firedAt * 1000).toISOString(), proof: a.proof } : {}) })),
+          note: "Anyone can re-check a fired alarm's proof with lib/alarm.mjs or `node tools/alarm.mjs status`." };
+      },
+    },
   ];
 }
 

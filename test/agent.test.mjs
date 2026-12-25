@@ -156,7 +156,7 @@ test("MCP: handshake, tool list, argument checks, and no tool ever returns the s
   assert.equal((await rpc("initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
   assert.equal(await handle({ jsonrpc: "2.0", method: "notifications/initialized" }), null);
   const { tools } = (await rpc("tools/list")).result;
-  assert.deepEqual(tools.map((t) => t.name), ["my_address", "balance", "limits", "pay", "request_payment", "payment_status", "history", "get_test_coins", "chain_status", "get_transfer", "verify_transfer", "check_address"]);
+  assert.deepEqual(tools.map((t) => t.name), ["my_address", "balance", "limits", "pay", "request_payment", "payment_status", "history", "get_test_coins", "chain_status", "get_transfer", "verify_transfer", "check_address", "qday_alarm"]);
   assert.ok(!/seed|words|set_limit/.test(tools.map((t) => t.name).join()));
   assert.equal((await rpc("nope")).error.code, -32601);
   assert.equal((await rpc("tools/call", { name: "drain" })).error.code, -32602);
@@ -178,7 +178,7 @@ test("MCP: handshake, tool list, argument checks, and no tool ever returns the s
 test("the public endpoint reads the chain only: no wallet tools, bad input refused, people sent to the page", async () => {
   const post = async (body, h = {}) => { const r = await fetch(node + "/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...h }, body: typeof body === "string" ? body : JSON.stringify(body) }); return { status: r.status, json: r.status === 202 ? null : await r.json() }; };
   const list = await post({ jsonrpc: "2.0", id: 1, method: "tools/list" });
-  assert.deepEqual(list.json.result.tools.map((t) => t.name), ["chain_status", "get_transfer", "verify_transfer", "check_address", "how_to_get_a_wallet"]);
+  assert.deepEqual(list.json.result.tools.map((t) => t.name), ["chain_status", "get_transfer", "verify_transfer", "check_address", "qday_alarm", "how_to_get_a_wallet"]);
   assert.equal((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
   assert.equal(JSON.parse((await post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "chain_status" } })).json.result.content[0].text).network, "sanctum-testnet-1");
   assert.match((await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_transfer", arguments: { id: "../status" } } })).json.result.content[0].text, /64 hex/);

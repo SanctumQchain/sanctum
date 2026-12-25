@@ -128,6 +128,32 @@ Environment: `SANCTUM_NODE`, `SANCTUM_AGENT_DIR`. Page: [/agents](https://sanctu
 of the receiving wallet and shows which ones open: all of those to the classic address, none of those to the quantum
 one. The sender is not part of it: the ring rests on elliptic curves until Perigee. Code: `lib/qday.mjs`.
 
+The same page checks a Robinhood Chain or Ethereum account, live from public endpoints and straight from the browser:
+how many transactions it has sent (each one puts its public key on chain) and, from one of their hashes, the public key
+itself, rebuilt in the tab and checked against the address. Code: `lib/exposure.mjs`.
+
+## Q-day alarm
+
+Three public keys whose secret nobody holds, each a hash-to-curve point (RFC 9380):
+
+| alarm | curve | what a valid signature would mean |
+|---|---|---|
+| `wallets` | secp256k1 | wallet keys of Bitcoin, Ethereum and Robinhood Chain can be worked out from public keys |
+| `spend` | ristretto255 | SANCTUM spends can be forged and ring members pointed out |
+| `supply` | ristretto255 (H) | SANCTUM amount commitments can be opened to other values |
+
+A proof is a Schnorr signature over a short note, so firing an alarm never reveals the secret. Every node checks a
+proof on its own, keeps the first valid one per key, re-checks its peer's alarms, and every page shows a fired alarm.
+Silence proves nothing on its own; a fired alarm is public proof. A practice key with a published secret shows the flow.
+
+```bash
+node tools/alarm.mjs status                         # what the public node says, proofs re-checked locally
+node tools/alarm.mjs practice                       # sign for the practice key and send it
+node tools/alarm.mjs fire wallets <secret> "note"   # if you can sign for a real one
+```
+
+Code: `lib/alarm.mjs`, `server/alarm.mjs`. API: `GET /api/alarm`, `POST /api/alarm`.
+
 ## Private AI
 
 [/ai](https://sanctumchain.network/ai) runs a small open model inside the browser tab, so what you type is never sent

@@ -19,6 +19,7 @@ import { createApi } from "./server/api.mjs";
 import { startSync } from "./server/sync.mjs";
 import { createMcpEndpoint } from "./server/mcp.mjs";
 import { startBridge } from "./server/bridge.mjs";
+import { startAlarm } from "./server/alarm.mjs";
 import { siteConfig } from "./server/config.mjs";
 import { PARAMS, useNetwork, applyGenesisParams } from "./lib/params.mjs";
 
@@ -37,7 +38,8 @@ const genesisFile = process.env.GENESIS_FILE || join(HERE, "config", `genesis-${
 const genesisJson = PARAMS.multiAsset && existsSync(genesisFile) ? JSON.parse(readFileSync(genesisFile, "utf8")) : null;
 if (genesisJson?.params) applyGenesisParams({ network: genesisJson.network, ...genesisJson.params }); // time, note, mining fund
 const genesis = genesisJson?.txs || [];
-const chain = new Chain({ dataDir: process.env.DATA_DIR || join(HERE, PARAMS.profile === "testnet" ? "data" : `data-${PARAMS.profile}`), pow: powHash, log, genesis });
+const DATA = process.env.DATA_DIR || join(HERE, PARAMS.profile === "testnet" ? "data" : `data-${PARAMS.profile}`);
+const chain = new Chain({ dataDir: DATA, pow: powHash, log, genesis });
 // The network's AI model rides in the blocks, piece by piece. Every node checks and stores the pieces it receives; a
 // node with the model file (MODEL_FILE, default models/stories15m.sanm) also adds the missing ones to the blocks it
 // builds, after the transfers. MODEL_PIECES=0: check and store only.
@@ -66,7 +68,9 @@ if (minerOn) {
   if (address) miner = startMiner(chain, { address, threads: +(process.env.MINER_THREADS || 1), duty: +(process.env.MINER_DUTY || 1), log });
 }
 if (PEER) peer = startSync(chain, PEER, { log });
-const api = createApi({ chain, miner, faucet, peer, trustProxy: process.env.TRUST_PROXY === "1", isPublic: PUBLIC, log });
+// the Q-day alarm: three keys nobody holds; a valid signature for one is public proof that its curve fell
+const alarm = startAlarm({ dataDir: DATA, peer: PEER, log });
+const api = createApi({ chain, miner, faucet, peer, alarm, trustProxy: process.env.TRUST_PROXY === "1", isPublic: PUBLIC, log });
 // /mcp: read-only tools for AI agents, answered from this node's own API
 const mcp = createMcpEndpoint({ base: `http://127.0.0.1:${PORT}`, trustProxy: process.env.TRUST_PROXY === "1" });
 // BRIDGE=1 (multi-asset networks): the Robinhood Chain bridge, see server/bridge.mjs
@@ -96,13 +100,15 @@ const ROUTES = {
   "/dashboard": "/dashboard.html", "/qday": "/qday.html", "/agents": "/agents.html", "/letter": "/letter.html", "/ai": "/ai.html",
 };
 
+// pages that read other chains straight from the browser (the node never sees what they ask)
+const EXTRA_CONNECT = { "/qday.html": ["https://robinhood-rpc.publicnode.com", "https://ethereum-rpc.publicnode.com"] };
 function csp(path, data) {
   if (!path.endsWith(".html")) return "frame-ancestors 'self'";
   const hashes = [...data.toString("utf8").matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
     .map((m) => `'sha256-${createHash("sha256").update(m[1]).digest("base64")}'`);
   return [
     "default-src 'self'", `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(" ")}`.trim(), "worker-src 'self' blob:",
-    "connect-src 'self' blob:", "img-src 'self' data: blob:", "style-src 'self' 'unsafe-inline'", "font-src 'self'",
+    `connect-src 'self' blob:${EXTRA_CONNECT[path] ? " " + EXTRA_CONNECT[path].join(" ") : ""}`, "img-src 'self' data: blob:", "style-src 'self' 'unsafe-inline'", "font-src 'self'",
     "object-src 'none'", "base-uri 'none'", "form-action 'self'", PUBLIC ? "frame-ancestors 'none'" : "frame-ancestors 'self'",
   ].join("; ");
 }

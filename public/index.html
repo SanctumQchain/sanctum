@@ -12,7 +12,7 @@
 <link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
 <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=5">
-<link rel="stylesheet" href="/css/landing.css?v=5">
+<link rel="stylesheet" href="/css/landing.css?v=6">
 <link rel="stylesheet" href="/css/labs.css?v=1">
 <script src="/config.js"></script>
 </head>
@@ -69,6 +69,10 @@
     <div class="now-end">
       <p class="now-a">They are protecting who can move a coin. No upgrade takes back what a public ledger has already shown.</p>
       <p class="now-b">SANCTUM seals the receiver and the amount of every payment to a sancq1 address from the first block, with ML-KEM-768 and Pedersen commitments, so an archived copy keeps them closed after Q-day. The sender is hidden in a ring of 16 that still uses elliptic curves; the Perigee upgrade is planned for that.</p>
+    </div>
+    <div class="now-tools">
+      <a class="nt" href="/qday#check"><span class="nt-k">Check your wallet</span><b>What has your wallet already given away?</b><span>Paste a Robinhood Chain or Ethereum account. See whether its public key is on chain already, and rebuild it from one of its transactions, right in your browser.</span><em>Open the check</em></a>
+      <a class="nt" href="/qday#alarm"><span class="nt-k">Q-day alarm · <i id="nt-alarm">reading the node</i></span><b>Three keys nobody holds, watched by every node.</b><span>One on the curve behind Bitcoin, Ethereum and Robinhood Chain wallets, two on SANCTUM's own. If anyone ever signs for one, every page here says so, with a proof anyone can check.</span><em>See the alarm</em></a>
     </div>
   </div>
 </section>
@@ -215,6 +219,8 @@
       <details open><summary>Is it really private?<i></i></summary><p>Yes. Every transfer uses a real ring of sixteen, real one-time keys and real commitments with range proofs, and payments to <code>sancq1</code> addresses carry real ML-KEM-768 capsules. The explorer has no sender, receiver or amount to show you. Each transaction page has a button that re-runs the ring signatures, range proofs and balance check inside your own browser.</p></details>
       <details><summary>What exactly stays sealed after Q-day?<i></i></summary><p>The part that would leak backwards in time: who received what, and how much. Older private chains find receivers with elliptic-curve Diffie–Hellman, which Shor's algorithm breaks. SANCTUM quantum addresses carry an ML-KEM-768 public key, the lattice KEM NIST standardised as FIPS 203. A fresh secret is encapsulated for each payment and the 1,088-byte capsule travels with the output. Amounts sit in Pedersen commitments, which hide the value whatever the computer. The sender is not sealed this way yet: see the next answer. You can watch the difference in the <a href="/qday">Q-Day drill</a>.</p></details>
       <details><summary>Why still use ring signatures?<i></i></summary><p>They are fast, thoroughly studied, and no machine that breaks them exists today. If one appears, the most it can learn from a recorded ring is which of the sixteen members was really spent, not who received the money or how much. Receivers and amounts are what leak forever, so those are sealed first. Perigee replaces the ring with hash-based spend proofs.</p></details>
+      <details><summary>Can a quantum computer steal my $SANCQ1?<i></i></summary><p>Not today: no machine that can do it exists. On the day one does, $SANCQ1 held on Robinhood Chain is as safe as the wallet that holds it, and a wallet that has sent a transaction already has its public key on chain (<a href="/qday#check">check yours</a>). On SANCTUM, receivers on sancq1 addresses and amounts stay sealed, but spending still rests on elliptic curves until Perigee, so coins have to move to the new spend proofs before that day. The <a href="/qday#alarm">Q-day alarm</a> is there so that the day does not arrive in silence.</p></details>
+      <details><summary>What is the Q-day alarm?<i></i></summary><p>Three public keys made by hashing fixed sentences onto curves, so nobody holds their secrets: one on secp256k1, the curve behind Bitcoin, Ethereum and Robinhood Chain wallets; one on the curve behind SANCTUM spend keys; and H, the generator behind SANCTUM amounts. Signing for one takes solving the problem a large quantum computer is built for. Every node checks such a signature on its own, keeps the first valid one and shows it on every page. Silence proves nothing on its own; a fired alarm is proof for everyone at once. <a href="/qday#alarm">Watch a proof being checked.</a></p></details>
       <details><summary>Where are my keys?<i></i></summary><p>Only in your browser. The wallet creates a 32-byte seed on your device, shows it as 24 words, encrypts it with your password and derives the spend key, view key and ML-KEM key from it. The node never sees any of them. Write the 24 words down: they are the only way back in. If you connect MetaMask, Rabby or OKX instead, the seed comes from a signature of that account together with a password you choose. Nobody can reset that password.</p></details>
       <details><summary>How do I mine?<i></i></summary><p>Open <a href="/mine">/mine</a>, paste a SANCTUM address or use your wallet's, and press start. Your browser computes Argon2id proof of work in background threads, and every block you find pays its coinbase to that address as a private output. For more hashrate, run the command-line miner against this node or your own.</p></details>
       <details class="only-t"><summary>What is the difference between tSANCQ1 and $SANCQ1?<i></i></summary><p>tSANCQ1 is the testnet coin from the faucet and from mining. It has no value and will not carry over. $SANCQ1 will be the Robinhood Chain token that funds development and carries the project to mainnet. It is not launched yet.</p></details>
@@ -241,6 +247,6 @@
 </section>
 
 <footer class="foot"></footer>
-<script type="module" src="/js/landing.js?v=4"></script>
+<script type="module" src="/js/landing.js?v=5"></script>
 </body>
 </html>

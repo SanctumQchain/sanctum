@@ -49,10 +49,10 @@ function limiter(perMinute) {
 // faucet drip per asset: 5 of the coin, 100 of a dollar asset
 const dripOf = (a) => (PARAMS.multiAsset ? (assetInfo(a).ticker === "USDG" ? 100n : 5n) * 10n ** BigInt(assetInfo(a).decimals) : 5n * COIN);
 
-export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPublic = false, log = console.log }) {
+export function createApi({ chain, miner, faucet, peer, alarm = null, trustProxy = false, isPublic = false, log = console.log }) {
   const faucetAmount = dripOf(0);
   const ipOf = (req) => (trustProxy && req.headers["x-forwarded-for"]?.split(",")[0].trim()) || req.socket.remoteAddress || "?";
-  const lim = { tx: limiter(30), job: limiter(120), submit: limiter(240), faucet: limiter(6), block: limiter(30), read: limiter(600) };
+  const lim = { tx: limiter(30), job: limiter(120), submit: limiter(240), faucet: limiter(6), block: limiter(30), read: limiter(600), alarm: limiter(20) };
   // a transfer whose proofs fail costs the node real work: a few per minute from one address, then that address waits
   const badTx = strikes(5);
   const jobs = new Map(); // id -> { tpl, at }
@@ -74,6 +74,7 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
     }
   });
   setInterval(() => { for (const r of sse) r.write(": ping\n\n"); }, 25_000).unref();
+  alarm?.on((ev) => { const data = `event: alarm\ndata: ${JSON.stringify(ev)}\n\n`; for (const r of sse) r.write(data); });
 
   function blockSummary(r) {
     return { height: r.height, id: r.id, time: r.time, diff: r.diff, ntx: r.ntx, size: r.size, reward: r.reward, fees: r.fees };
@@ -339,6 +340,19 @@ export function createApi({ chain, miner, faucet, peer, trustProxy = false, isPu
         faucetLog.set(key, now); faucetIps.set(ipKey, [...near, now]);
         log(`[faucet] ${fmtAsset(amount, asset)} ${assetInfo(asset).ticker} → ${address.slice(0, 14)}… tx ${r.id.slice(0, 12)}`);
         return send(res, 200, { ok: true, ...r, amount, asset, ticker: assetInfo(asset).ticker }), true;
+      }
+      // ---------- the Q-day alarm ----------
+      if (p === "/api/alarm" && req.method === "GET") {
+        if (!alarm) return send(res, 503, { error: "this node runs no alarm" }), true;
+        return send(res, 200, alarm.status()), true;
+      }
+      // offer a proof: the practice key is checked and answered, a real alarm fires on its first valid proof
+      if (p === "/api/alarm" && req.method === "POST") {
+        if (!alarm) return send(res, 503, { error: "this node runs no alarm" }), true;
+        if (!lim.alarm(ipOf(req))) return send(res, 429, { error: "slow down" }), true;
+        const proof = await readJson(req, 4_000);
+        const r = alarm.offer(proof, "api");
+        return send(res, r.ok ? 200 : 400, r.ok ? r : { ...r, error: r.reason }), true;
       }
       return send(res, 404, { error: "unknown endpoint" }), true;
     } catch (e) {

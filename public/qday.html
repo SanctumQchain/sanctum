@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Q-Day Drill · SANCTUM</title>
-<meta name="description" content="Rehearse the day quantum computers break elliptic curves. Sixteen real payments are made in your browser, their elliptic-curve secrets are given away, and you see which ones open.">
+<meta name="description" content="Rehearse the day quantum computers break elliptic curves, see what your Robinhood Chain or Ethereum wallet has already given away, and watch the Q-day alarm: three keys nobody holds, checked by every SANCTUM node.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="SANCTUM"><meta property="og:image" content="https://sanctumchain.network/img/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="SANCTUM: a private chain whose payments stay sealed even after quantum computers arrive.">
 <meta name="theme-color" content="#050608">
 <meta property="og:title" content="Q-Day, rehearsed · SANCTUM"><meta property="og:description" content="Sixteen payments, every elliptic-curve secret given away. See which ones open.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon-32.png?v=9" type="image/png" sizes="32x32"><link rel="icon" href="/favicon.png?v=9" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9">
-<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/verify.css?v=5"><link rel="stylesheet" href="/css/labs.css?v=1">
+<link rel="stylesheet" href="/css/site.css?v=5"><link rel="stylesheet" href="/css/verify.css?v=5"><link rel="stylesheet" href="/css/labs.css?v=2">
 <script src="/config.js"></script>
 </head>
 <body class="vf">
@@ -49,7 +49,27 @@
   </div>
 </section>
 
-<section class="sec vf-sec" id="chain" style="margin-top:clamp(60px,8vw,110px);border-top:1px solid var(--line)">
+<section class="sec vf-sec" id="shor" style="margin-top:clamp(60px,8vw,110px);border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head"><h2>Shor's algorithm, run in this tab.</h2><p>The algorithm that would break wallet keys, simulated exactly on a key small enough for a laptop: 13 qubits, 8,192 amplitudes. Wallet keys rest on the same problem, in a group of about 2<sup>256</sup> elements.</p></div>
+    <div class="sh">
+      <div class="sh-steps">
+        <div class="sh-step"><span>1 · The key</span><p>A secret <b id="sh-x">x = ?</b> and its public key <b id="sh-h">h = 3<sup>x</sup> mod 17</b>.</p></div>
+        <div class="sh-step"><span>2 · Every guess at once</span><p>Two 4-qubit registers hold all 256 pairs (a, b) together, and a third receives 3<sup>a</sup>·h<sup>b</sup> mod 17 for every pair in a single pass.</p></div>
+        <div class="sh-step"><span>3 · Interference</span><p>A quantum Fourier transform cancels almost everything. Only 16 of the 256 outcomes can still be measured, and all of them lie on the line d = c·x (mod 16).</p></div>
+        <div class="sh-step"><span>4 · Measure and solve</span><p id="sh-say">Press Measure. Each shot is one run of the circuit.</p></div>
+        <div class="sh-btns"><button class="btn solid" id="sh-go" type="button">Measure</button><button class="btn" id="sh-new" type="button">New key</button></div>
+      </div>
+      <figure class="sh-fig">
+        <div class="sh-map" id="sh-map" role="img" aria-label="Chance of each measurement after the Fourier transform"></div>
+        <figcaption><span>columns: d = 0 … 15 · rows: c = 0 … 15</span>Chance of each measurement (c, d) after the Fourier transform. Lit cells can occur; dark ones cancelled out.</figcaption>
+      </figure>
+    </div>
+    <p class="sh-note">This runs on an ordinary computer, where every extra qubit doubles the work: that is why it stops at a toy. A quantum computer does not simulate the state, it holds it. No machine built so far can run this on a wallet key. Code: <code>lib/shor.mjs</code>.</p>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="chain">
   <div class="wrap">
     <div class="sec-head"><h2>If it happened to this chain today.</h2><p>Read from the SANCTUM node as you opened the page. These are the real outputs recorded so far.</p></div>
     <div class="vf-live">
@@ -64,12 +84,56 @@
 <section class="sec vf-sec" id="check">
   <div class="wrap chk">
     <div>
-      <div class="sec-head"><h2>Check an address.</h2><p>See what stays private about payments to it. The check runs in this page and the address goes nowhere.</p></div>
+      <div class="sec-head"><h2>Check an address.</h2><p>A SANCTUM address: see what stays private about payments to it, worked out in this page. A Robinhood Chain or Ethereum account: see what it has already given away, read live from the chain.</p></div>
       <label class="sr" for="addr">Address</label>
       <textarea class="input" id="addr" spellcheck="false" autocomplete="off" placeholder="sancq1…  sanc1…  or  0x…"></textarea>
       <div class="chk-row"><button type="button" data-try="quantum">Try a quantum address</button><button type="button" data-try="classic">Try a classic one</button><button type="button" data-try="evm">Try an EVM one</button></div>
     </div>
     <div class="chk-out" id="chk-out" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="alarm">
+  <div class="wrap">
+    <div class="sec-head"><h2>The Q-day alarm.</h2><p>Three public keys that nobody holds. Each was made by hashing a fixed sentence onto a curve, so no secret ever existed for it. Signing for one means solving the problem a large quantum computer is built to solve. Every SANCTUM node checks for that signature, and anyone can check it again.</p></div>
+    <div class="al-grid" id="al-grid">
+      <article class="al-card"><span class="al-st">Reading the node…</span></article>
+    </div>
+    <p class="al-foot" id="al-foot">&nbsp;</p>
+    <div class="al-try">
+      <div>
+        <h3>Watch a proof being checked.</h3>
+        <p>The practice key's secret is published, so anyone can sign for it. Your browser makes the proof and this node checks it, the same way it would check a real one. Firing the practice key changes nothing.</p>
+        <div class="al-btns"><button class="btn solid" id="al-practice" type="button">Fire the practice alarm</button><button class="btn" id="al-forge" type="button">Send a forged proof</button></div>
+      </div>
+      <pre class="al-log" id="al-log" aria-live="polite">The node's answer appears here.</pre>
+    </div>
+    <div class="vf-term al-term">
+      <div class="vf-term-bar"><span>terminal · if you can sign for one of the keys</span><button class="vf-copy" type="button" data-cp="node tools/alarm.mjs status && node tools/alarm.mjs fire wallets &lt;secret&gt; &quot;your note&quot;">Copy</button></div>
+<pre><code>node tools/alarm.mjs status
+node tools/alarm.mjs fire wallets &lt;secret&gt; "your note"
+
+<i># the proof is a signature: the secret itself never leaves your machine</i>
+<i># the alarm: lib/alarm.mjs · the node's side: server/alarm.mjs · POST /api/alarm</i></code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="sec vf-sec" id="days">
+  <div class="wrap">
+    <div class="sec-head"><h2>Day by day.</h2><p>What a quantum computer could do here, today, on the day it arrives, and once Perigee is in place. Nothing in this table is rounded up.</p></div>
+    <div class="dbd" role="table" aria-label="What holds, day by day">
+      <div class="dbd-r dbd-h" role="row"><span role="columnheader"></span><span role="columnheader">Today</span><span role="columnheader">After Q-day</span><span role="columnheader">After Perigee</span></div>
+      <div class="dbd-r" role="row"><b role="rowheader">Who received a payment to a sancq1 address</b><span class="g" role="cell">Sealed, ML-KEM-768</span><span class="g" role="cell">Sealed</span><span class="g" role="cell">Sealed</span></div>
+      <div class="dbd-r" role="row"><b role="rowheader">How much was paid</b><span class="g" role="cell">Sealed, Pedersen commitment</span><span class="g" role="cell">Sealed</span><span class="g" role="cell">Sealed</span></div>
+      <div class="dbd-r" role="row"><b role="rowheader">Who received a payment to a classic sanc1 address</b><span class="g" role="cell">Private</span><span class="b" role="cell">Readable by anyone who knows the address</span><span class="w" role="cell">Use sancq1</span></div>
+      <div class="dbd-r" role="row"><b role="rowheader">Who paid</b><span class="g" role="cell">Hidden in a ring of 16</span><span class="b" role="cell">Can be pointed out</span><span class="p" role="cell">Hidden among every output (planned)</span></div>
+      <div class="dbd-r" role="row"><b role="rowheader">Spending your coins</b><span class="g" role="cell">Needs your key</span><span class="b" role="cell">Can be forged</span><span class="p" role="cell">Hash-based spend proofs (planned)</span></div>
+      <div class="dbd-r" role="row"><b role="rowheader">The total supply</b><span class="g" role="cell">Sound</span><span class="b" role="cell">Commitments can be forged</span><span class="p" role="cell">Hash-based proofs (planned)</span></div>
+      <div class="dbd-r" role="row"><b role="rowheader">$SANCQ1 held on Robinhood Chain</b><span class="g" role="cell">As safe as your wallet</span><span class="b" role="cell">Open once your wallet has sent a transaction</span><span class="w" role="cell">Up to Robinhood Chain's own upgrade</span></div>
+      <div class="dbd-r" role="row"><b role="rowheader">How anyone would know</b><span class="g" role="cell">The Q-day alarm, silent</span><span class="w" role="cell">The alarm fires, if the breaker signs</span><span class="w" role="cell">The alarm stays on</span></div>
+    </div>
+    <p class="dbd-key"><span><i class="g"></i>holds</span><span><i class="b"></i>falls</span><span><i class="p"></i>planned, not built yet</span><span><i class="w"></i>depends on something else</span></p>
   </div>
 </section>
 
@@ -120,6 +184,6 @@ node --test test/qday.test.mjs
 
 </main>
 <footer class="foot"></footer>
-<script type="module" src="/js/qday.js?v=1"></script>
+<script type="module" src="/js/qday.js?v=2"></script>
 </body>
 </html>
