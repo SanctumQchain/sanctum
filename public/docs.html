@@ -252,7 +252,7 @@ claude mcp add sanctum-wallet -- node "$PWD/agent/stdio.mjs"</pre>
         <li><b>The admin</b> can pause new deposits and set a cap per token. No function lets it block, delay or take a withdrawal. There is no upgrade, no sweep and no fee.</li>
         <li><b>Limits.</b> The vault guards what is inside it, not your ordinary wallet or the gas you pay. Anyone with the 24 words can withdraw. Tokens sent to the contract without <code>deposit</code> stay there for good, and rebasing tokens are not supported.</li>
       </ul>
-      <div class="callout">New and experimental. Audited internally; no outside firm has audited it yet. Deposits are capped per token during the beta. Not deployed yet.</div>
+      <div class="callout">New and experimental. Audited internally; no outside firm has audited it yet. Deposits are capped during the beta: 1,000 USDG and 0.5 ETH for all vaults together. It is on Robinhood Chain at <a class="ac" href="https://robinhoodchain.blockscout.com/address/0x7EC01F0073fA58803D7dcb64B9443ea79B561185?tab=contract" target="_blank" rel="noopener">0x7EC0…1185</a>, with its source verified.</div>
     </section>
   </article>
 </div>

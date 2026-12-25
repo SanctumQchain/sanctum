@@ -120,7 +120,8 @@ are made and used in the tab (`lib/vault.mjs`).
   withdrawal. No upgrade, no sweep, no fee. Tokens sent to the contract outside `deposit` stay there; rebasing tokens
   are not supported.
 - Gas on a Robinhood Chain fork: about 150,000 to 195,000 per withdrawal (2,340 bytes of calldata), plus the L1 data fee.
-- New and experimental, with deposit caps during the beta. Audited internally; no outside firm has audited it yet. Not deployed yet.
+- On Robinhood Chain at `0x7EC01F0073fA58803D7dcb64B9443ea79B561185` since 25 Dec 2026, source verified on Blockscout. Beta caps for all vaults together:
+  1,000 USDG and 0.5 ETH. New and experimental: audited internally; no outside firm has audited it yet.
 
 ```
 (cd contracts && forge test --match-contract QuantumVault)   # unit + fuzz tests, and the vectors lib/vault.mjs made

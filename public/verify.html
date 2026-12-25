@@ -140,6 +140,15 @@
         </div>
         <span class="vf-chip">in your terminal</span>
       </li>
+      <li class="vf-proof">
+        <span class="vf-n">09</span>
+        <div class="vf-body">
+          <h3>The Quantum Vault contract is on Robinhood Chain.</h3>
+          <p>Funds in it leave only with a hash-based one-time signature made from 24 words in your browser; no elliptic-curve key can move them, the admin's included. The admin can pause new deposits and set caps, nothing else: no upgrade, no sweep, no fee. Beta caps for all vaults together: 1,000 USDG and 0.5 ETH. New and experimental: audited internally, no outside firm has audited it yet. Its address is <button class="vf-addr" data-copy="0x7EC01F0073fA58803D7dcb64B9443ea79B561185" title="Copy">0x7EC0…1185</button>.</p>
+          <div class="vf-go"><a class="link" href="https://robinhoodchain.blockscout.com/address/0x7EC01F0073fA58803D7dcb64B9443ea79B561185?tab=contract" target="_blank" rel="noopener">Source on Blockscout</a><a class="link" href="/vault">Open the vault</a></div>
+        </div>
+        <span class="vf-chip live">verified</span>
+      </li>
     </ol>
   </div>
 </section>
@@ -153,7 +162,8 @@
         <span class="vf-card-t">Tested in house</span>
         <h3>What runs on every change</h3>
         <ul class="vf-ul">
-          <li><b>38</b> tests of the chain and wallets: keys and addresses, sealed outputs, range proofs, full transfers, multi-asset rules, rollback, the Q-Day drill, and the agent wallet with its limits</li>
+          <li><b>96</b> tests of the chain, wallets and tools: keys and addresses, sealed outputs, range proofs, full transfers, multi-asset rules, rollback, the Q-Day drill and alarm, the q-day breaker, model pieces, signed releases, the vault signer, and the agent wallet with its limits</li>
+          <li><b>38</b> Quantum Vault contract tests, fuzz tests among them, checked against the same signatures the page makes</li>
           <li><b>18</b> bridge contract tests, 1 of them a fuzz test with 5,000 random runs and 1 against the real USDG contract on a fork of Robinhood Chain</li>
           <li>Browser runs of the real pages: make a wallet, take test coins, verify a transfer, mine</li>
         </ul>
